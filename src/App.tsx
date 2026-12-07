@@ -93,13 +93,15 @@ function App() {
     else setToast("Chưa có lựa chọn nào được lưu.");
   }
 
+  function focusPurchaseOptions(behavior: ScrollBehavior) {
+    document.getElementById("experience")?.scrollIntoView({ block: "start", behavior });
+    document.getElementById("catalog-heading")?.focus({ preventScroll: true });
+  }
+
   function openCatalog(reset = true) {
     if (reset) setPack("everyday");
     setScreen({ name: "catalog" });
-    window.requestAnimationFrame(() => {
-      document.getElementById("experience")?.scrollIntoView({ block: "start", behavior: "instant" });
-      document.getElementById("catalog-heading")?.focus({ preventScroll: true });
-    });
+    window.requestAnimationFrame(() => focusPurchaseOptions("instant"));
   }
 
   function purchaseAgain(entry: ResearchResult) {
@@ -205,7 +207,7 @@ function App() {
           </div>
           <div className="package-grid">
             {(Object.entries(packages) as [PackageKey, typeof packages[PackageKey]][]).map(([key, item]) => (
-              <button key={key} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { setPack(key); document.getElementById("experience")?.scrollIntoView({ block: "start" }); }} aria-pressed={pack === key}>
+              <button key={key} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { setPack(key); focusPurchaseOptions("auto"); }} aria-pressed={pack === key}>
                 <div className="package-image-row">
                   {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>}
                   <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
@@ -245,7 +247,19 @@ function App() {
         </section>
       </main>}
 
-      <footer className="footer"><div className="section-wrap footer-inner"><div className="brand footer-brand"><BrandIdentity /></div><span>Prototype sinh viên · Không phải website bán hàng của Coolmate</span><button className="clear-data" onClick={clearResults}><X size={13} /> Xóa dữ liệu thử</button></div></footer>
+      <footer className="footer">
+        <div className="section-wrap footer-inner">
+          <div className="brand footer-brand"><BrandIdentity /></div>
+          <div className="footer-info">
+            <p>Prototype sinh viên · Không phải website bán hàng của Coolmate</p>
+            <p className="footer-credit">
+              prototype make by FynisFL (NguyenTruongDuy). info:{" "}
+              <a href="https://www.linkbout.com/fynis" target="_blank" rel="noopener noreferrer">www.linkbout.com/fynis</a>
+            </p>
+          </div>
+          <button className="clear-data" onClick={clearResults}><X size={13} /> Xóa dữ liệu thử</button>
+        </div>
+      </footer>
       {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}<button onClick={() => setToast("")} aria-label="Đóng thông báo"><X size={15} /></button></div>}
     </div>
   );
