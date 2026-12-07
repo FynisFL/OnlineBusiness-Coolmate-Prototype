@@ -1,3 +1,5 @@
+import { formatDate, hasCheckoutDetails, paymentLabels, scheduleDate, type CheckoutDetails } from "./checkoutModel";
+
 export type ResearchResult = {
   participant: string;
   date: string;
@@ -10,6 +12,7 @@ export type ResearchResult = {
   color: string;
   skipped: string;
   confirmed: string;
+  checkout?: CheckoutDetails;
 };
 
 const legacyKey = "coolmate-prototype-results";
@@ -36,7 +39,8 @@ function parseSaved(value: string | null): unknown {
 function isResearchResult(value: unknown): value is ResearchResult {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
-  return columns.every((key) => typeof record[key] === "string");
+  return columns.every((key) => typeof record[key] === "string")
+    && (record.checkout === undefined || hasCheckoutDetails(record.checkout));
 }
 
 export function readResearchResults(): ResearchResult[] {
@@ -81,6 +85,14 @@ export function clearResearchResults(): boolean {
 
 export function createResultsCsv(results: ResearchResult[]): string {
   const csvCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const rows = [header, ...results.map((entry) => columns.map((key) => entry[key]))];
-  return "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const extraColumns = ["Mã đơn thử", "Phương thức mô phỏng", "Lịch tiếp theo"];
+  const rows = results.map((entry) => {
+    const details = entry.checkout;
+    const schedule = details && details.mode !== "once"
+      ? `${formatDate(scheduleDate(details.createdAt, details.cycle, entry.skipped === "Có"))} ${details.time}`
+      : "";
+    const values = columns.map((key) => entry[key]);
+    return [...values, details ? `CM-${details.id}` : "", details ? paymentLabels[details.payment] : "", schedule];
+  });
+  return "\uFEFF" + [[...header, ...extraColumns], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

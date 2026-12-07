@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import App from "./App";
 import "./styles.css";
+import "./checkout.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -6,6 +6,8 @@ A small, responsive research prototype for comparing three ways to buy everyday 
 2. Buy once and receive a reminder later.
 3. Set up a subscription with a 3- or 6-month review, editable preferences, skip control, and manual order confirmation.
 
+The checkout shows the package, optional schedule, demo payment method and final review on separate screens. **Đơn và lịch** opens locally saved orders, previews scheduled reminders and exports an optional calendar event (.ics). Notifications can be handled by the calendar app after import.
+
 ## Tech
 
 - React 19 + TypeScript
