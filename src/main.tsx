@@ -1,16 +1,12 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import App from "./App";
+import "@fontsource-variable/plus-jakarta-sans";
 import "./styles.css";
 import "./checkout.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <MotionConfig reducedMotion="user">
-      <LazyMotion features={domAnimation} strict>
-        <App />
-      </LazyMotion>
-    </MotionConfig>
+    <App />
   </React.StrictMode>,
 );

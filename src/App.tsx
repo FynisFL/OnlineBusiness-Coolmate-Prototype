@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { m } from "motion/react";
 import {
   ArrowDown,
   ArrowRight,
@@ -8,12 +7,10 @@ import {
   CheckCircle2,
   Clock3,
   Download,
-  Heart,
   Info,
   RotateCcw,
   ShoppingBag,
   SkipForward,
-  Sparkles,
   X,
 } from "lucide-react";
 import {
@@ -113,7 +110,7 @@ function App() {
     <div className="site-shell">
       <div className="prototype-ribbon">
         <span className="ribbon-dot" />
-        Bản mô phỏng nghiên cứu · Không nhận đơn hàng hoặc thanh toán thật
+        <span>Prototype sinh viên · Không nhận đơn hoặc thanh toán thật</span>
         <button className="export-link" onClick={exportResults}>
           <Download size={14} /> Tải kết quả thử ({resultCount})
         </button>
@@ -126,7 +123,7 @@ function App() {
           setScreen({ name: "catalog" });
           window.scrollTo({ top: 0, behavior: "instant" });
         }}>
-          <span className="brand-mark">+</span><span>coolmate</span><span className="brand-divider" /><span className="brand-sub">ESSENTIALS</span>
+          <BrandIdentity />
         </a>
         {screen.name === "catalog" && <nav className="desktop-nav" aria-label="Điều hướng chính">
           <a href="#how-it-works">Cách hoạt động</a>
@@ -151,25 +148,21 @@ function App() {
       )}
 
       {screen.name === "catalog" && <main id="top">
-        <section className="hero section-wrap">
-          <m.div className="hero-copy" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
-            <div className="eyebrow"><Sparkles size={14} /> ESSENTIALS, ON YOUR TERMS</div>
-            <h1>Đồ thiết yếu.<br /><span>Đúng lúc bạn cần.</span></h1>
-            <p className="hero-intro">Chọn gói đồ mặc hằng ngày theo cách của bạn. Mua một lần, được nhắc khi cần, hoặc chủ động xác nhận từng kỳ.</p>
+        <section className="hero section-wrap" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <p className="hero-label">ESSENTIALS SUBSCRIPTION 2.0</p>
+            <h1 id="hero-title">Đồ thiết yếu.<br /><span>Theo nhịp của bạn.</span></h1>
+            <p className="hero-intro">Áo thun, quần lót và tất cho mỗi ngày. Mua một lần, đặt lịch nhắc hoặc chủ động xem lại gói sau 3 hay 6 tháng.</p>
             <div className="hero-actions">
-              <button className="button button-dark" onClick={() => document.getElementById("experience")?.scrollIntoView()}>Chọn cách mua <ArrowRight size={16} /></button>
-              <a className="text-link" href="#how-it-works">Tìm hiểu thêm <ArrowDown size={15} /></a>
+              <a className="button button-light" href="#packages">Xem các gói <ArrowRight size={18} /></a>
+              <a className="hero-link" href="#experience">Chọn cách mua <ArrowDown size={16} /></a>
             </div>
-            <div className="hero-trust"><span><Check size={14} /> Không tự động trừ tiền</span><span><Check size={14} /> Linh hoạt bỏ qua kỳ</span></div>
-          </m.div>
-          <m.div className="hero-art" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.65, delay: 0.1 }}>
-            <div className="hero-photo-back" />
-            <div className="hero-photo-main"><img src="./images/cotton-tee.jpg" alt="Áo thun Cotton 220GSM Coolmate" fetchPriority="high" /></div>
-            <div className="hero-product product-underwear"><img src="./images/underwear.jpg" alt="Quần lót Cotton Compact" /><span>COTTON COMPACT</span></div>
-            <div className="hero-product product-socks"><img src="./images/socks.jpg" alt="Tất Active Coolmate" /><span>ACTIVE SOCKS</span></div>
-            <div className="hero-note"><span className="note-icon"><Heart size={16} /></span><span><strong>Đồ cơ bản,</strong><br />ít phải nhớ.</span></div>
-            <div className="hero-count"><span>01</span><i /> BỘ SƯU TẬP ESSENTIALS</div>
-          </m.div>
+            <div className="hero-trust"><span><Check size={15} /> Tự xác nhận từng đơn</span><span><Check size={15} /> Linh hoạt bỏ qua kỳ</span></div>
+          </div>
+          <div className="hero-art">
+            <div className="hero-photo-main"><img src="./images/cotton-tee.jpg" alt="Mẫu mặc áo thun trắng Cotton 220GSM Coolmate" fetchPriority="high" width="450" height="432" /></div>
+            <span className="hero-product-label">Áo thun Cotton 220GSM</span>
+          </div>
         </section>
 
         <section className="value-strip" id="how-it-works">
@@ -183,18 +176,18 @@ function App() {
 
         <section className="packages-section section-wrap" id="packages">
           <div className="section-heading">
-            <div><span className="section-kicker">GÓI DÙNG THỬ</span><h2>Chọn đủ dùng, không chọn dư.</h2></div>
+            <div><h2>Các gói Essentials</h2></div>
             <p>Các mức giá dưới đây là giá đề xuất để nhóm thử nghiệm. Không phải ưu đãi hoặc giá bán chính thức.</p>
           </div>
           <div className="package-grid">
             {(Object.entries(packages) as [PackageKey, typeof packages[PackageKey]][]).map(([key, item]) => (
               <button key={key} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { setPack(key); document.getElementById("experience")?.scrollIntoView({ block: "start" }); }} aria-pressed={pack === key}>
-                <div className="package-top"><span>{item.name}</span><span className="radio-mark">{pack === key && <Check size={14} />}</span></div>
                 <div className="package-image-row">
-                  <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" /></div>
-                  <div className="mini-product"><img src="./images/socks.jpg" alt="" loading="lazy" decoding="async" /></div>
-                  {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" /></div>}
+                  {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>}
+                  <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
+                  <div className="mini-product"><img src="./images/socks.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
                 </div>
+                <div className="package-top"><span>{item.name} Essentials</span><span className="radio-mark">{pack === key && <Check size={14} />}</span></div>
                 <p className="package-desc">{item.descriptor}</p>
                 <div className="package-includes">3 quần lót · 3 đôi tất{item.shirtCount > 0 && ` · ${item.shirtCount} áo thun`}</div>
                 <div className="package-price"><strong>{money(item.price)}</strong><del>{money(item.separate)}</del></div>
@@ -228,10 +221,17 @@ function App() {
         </section>
       </main>}
 
-      <footer className="footer"><div className="section-wrap footer-inner"><div className="brand footer-brand"><span className="brand-mark">+</span><span>coolmate</span><span className="brand-divider" /><span className="brand-sub">ESSENTIALS</span></div><span>Student concept prototype · Không phải dịch vụ chính thức của Coolmate</span><button className="clear-data" onClick={clearResults}><X size={13} /> Xóa dữ liệu thử</button></div></footer>
+      <footer className="footer"><div className="section-wrap footer-inner"><div className="brand footer-brand"><BrandIdentity /></div><span>Prototype sinh viên · Không phải website bán hàng của Coolmate</span><button className="clear-data" onClick={clearResults}><X size={13} /> Xóa dữ liệu thử</button></div></footer>
       {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}<button onClick={() => setToast("")} aria-label="Đóng thông báo"><X size={15} /></button></div>}
     </div>
   );
+}
+
+function BrandIdentity() {
+  return <>
+    <img className="brand-logo" src="./brand/coolmate.png" alt="Coolmate" width="90" height="51" />
+    <span className="brand-sub">Essentials</span>
+  </>;
 }
 
 function ModeCard({ icon, mode, description, action, onClick }: { icon: React.ReactNode; mode: Mode; description: string; action: string; onClick: () => void }) {
