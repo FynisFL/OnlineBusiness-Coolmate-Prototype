@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import {
   ArrowLeft, ArrowRight, Bell, CalendarDays, Check, ClipboardCheck, CreditCard,
   Package, ScanLine, ShieldCheck, Truck,
 } from "lucide-react";
 import {
   formatDate, modeLabels, money, packages, paymentLabels, scheduleDate,
-  type CheckoutDetails, type Cycle, type Mode, type PackageKey, type Payment,
+  type CheckoutDetails, type Mode, type PackageKey,
 } from "./checkoutModel";
 import { createResultId, type ResearchResult } from "./researchResults";
+import { checkoutSteps, type CheckoutDraft, type Step } from "./checkoutDraft";
 
 const sizes = ["S", "M", "L", "XL", "2XL"];
 const shirtSizes = [...sizes, "3XL"];
@@ -20,7 +21,6 @@ const paymentOptions = [
   { value: "card", icon: CreditCard, detail: "Dùng thẻ mẫu có sẵn trong prototype." },
 ] as const;
 
-type Step = "package" | "schedule" | "payment" | "review";
 const stepLabels: Record<Step, string> = {
   package: "Chọn gói",
   schedule: "Lên lịch",
@@ -37,44 +37,45 @@ const stepTitles: Record<Step, string> = {
 
 type CheckoutProps = {
   mode: Mode;
-  initialPack: PackageKey;
-  previous?: ResearchResult;
-  onExit: () => void;
+  step: Step;
+  draft: CheckoutDraft;
+  onDraftChange: (changes: Partial<CheckoutDraft>) => void;
+  onStepChange: (step: Step) => void;
+  onBack: () => void;
   onConfirm: (entry: ResearchResult) => void;
 };
 
-export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: CheckoutProps) {
-  const [step, setStep] = useState<Step>("package");
-  const [pack, setPack] = useState(initialPack);
-  const [shirtSize, setShirtSize] = useState(previous?.shirtSize && shirtSizes.includes(previous.shirtSize) ? previous.shirtSize : "L");
-  const [underwearSize, setUnderwearSize] = useState(previous?.underwearSize ?? "L");
-  const [sockSize, setSockSize] = useState(previous?.sockSize ?? "39–42");
-  const [color, setColor] = useState(previous?.color ?? "Trung tính");
-  const [cycle, setCycle] = useState<Cycle>(previous?.checkout?.cycle ?? 3);
-  const [time, setTime] = useState(previous?.checkout?.time ?? "09:00");
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [participant, setParticipant] = useState(previous?.participant ?? "");
-  const [anchor, setAnchor] = useState(() => Date.now());
+export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBack, onConfirm }: CheckoutProps) {
+  const { pack, shirtSize, underwearSize, sockSize, color, cycle, time, payment, participant, anchor } = draft;
   const heading = useRef<HTMLHeadingElement>(null);
-  const steps: Step[] = mode === "once" ? ["package", "payment", "review"] : ["package", "schedule", "payment", "review"];
+  const steps = checkoutSteps(mode);
   const position = steps.indexOf(step);
   const selected = packages[pack];
   const schedule = mode === "once" ? "" : formatDate(scheduleDate(anchor, cycle));
   const scheduleLabel = mode === "reminder" ? "Ngày nhắc mua lại" : "Kỳ xem lại tiếp theo";
 
   useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "instant" });
+    const frame = window.requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "auto" });
+    });
+    return () => window.cancelAnimationFrame(frame);
   }, [step]);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (step !== "review") {
-      if (step === "package") setAnchor(Date.now());
-      setStep(steps[position + 1]);
+      onStepChange(steps[position + 1]);
       return;
     }
-    if (!payment) return;
+    if (!payment) {
+      onStepChange("payment");
+      return;
+    }
+    if (mode !== "once" && !time) {
+      onStepChange("schedule");
+      return;
+    }
     const id = createResultId();
     const checkout: CheckoutDetails = { id, createdAt: anchor, mode, pack, cycle, time, payment };
     onConfirm({
@@ -94,14 +95,14 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
   return (
     <main id="checkout-top" className="checkout-page">
       <div className="checkout-wrap">
-        <button className="text-link flow-back" type="button" onClick={() => position === 0 ? onExit() : setStep(steps[position - 1])}>
+        <button className="text-link flow-back" type="button" onClick={onBack}>
           <ArrowLeft size={17} /> {position === 0 ? "Quay lại chọn cách mua" : `Quay lại ${stepLabels[steps[position - 1]].toLowerCase()}`}
         </button>
         <ol className="flow-steps" aria-label="Tiến độ đặt gói">
           {steps.map((item, index) => (
             <li key={item} aria-current={step === item ? "step" : undefined} className={index < position ? "done" : undefined}>
               {index < position ? (
-                <button type="button" onClick={() => setStep(item)}><span><Check size={14} /></span>{stepLabels[item]}</button>
+                <button type="button" onClick={() => onStepChange(item)}><span><Check size={14} /></span>{stepLabels[item]}</button>
               ) : <div><span>{index + 1}</span>{stepLabels[item]}</div>}
             </li>
           ))}
@@ -118,7 +119,7 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
                 <div className="plan-options">
                   {(Object.entries(packages) as [PackageKey, typeof selected][]).map(([key, item]) => (
                     <label className="flow-option plan-option" key={key}>
-                      <input type="radio" name="pack" checked={pack === key} onChange={() => setPack(key)} />
+                      <input type="radio" name="pack" checked={pack === key} onChange={() => onDraftChange({ pack: key })} />
                       <strong>{item.name}</strong>
                       <span>{item.descriptor}</span>
                       <b>{money(item.price)}</b>
@@ -127,13 +128,13 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
                 </div>
               </fieldset>
               <div className="preference-grid">
-                {selected.shirtCount > 0 && <SelectField label="Size áo thun" value={shirtSize} values={shirtSizes} onChange={setShirtSize} />}
-                <SelectField label="Size đồ lót" value={underwearSize} values={sizes} onChange={setUnderwearSize} />
-                <SelectField label="Size tất" value={sockSize} values={sockSizes} onChange={setSockSize} />
-                <SelectField label="Ưu tiên màu" value={color} values={colors} onChange={setColor} />
+                {selected.shirtCount > 0 && <SelectField label="Size áo thun" value={shirtSize} values={shirtSizes} onChange={(value) => onDraftChange({ shirtSize: value })} />}
+                <SelectField label="Size đồ lót" value={underwearSize} values={sizes} onChange={(value) => onDraftChange({ underwearSize: value })} />
+                <SelectField label="Size tất" value={sockSize} values={sockSizes} onChange={(value) => onDraftChange({ sockSize: value })} />
+                <SelectField label="Ưu tiên màu" value={color} values={colors} onChange={(value) => onDraftChange({ color: value })} />
               </div>
               <label className="flow-field"><span>Mã người tham gia <small>(tùy chọn)</small></span>
-                <input value={participant} onChange={(event) => setParticipant(event.target.value)} maxLength={16} placeholder="Ví dụ P01" autoComplete="off" />
+                <input value={participant} onChange={(event) => onDraftChange({ participant: event.target.value })} maxLength={16} placeholder="Ví dụ P01" autoComplete="off" />
               </label>
             </>}
             {step === "schedule" && <>
@@ -142,14 +143,14 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
                 <div className="cycle-options">
                   {([3, 6] as const).map((months) => (
                     <label className="flow-option" key={months}>
-                      <input type="radio" name="cycle" checked={cycle === months} onChange={() => setCycle(months)} />
+                      <input type="radio" name="cycle" checked={cycle === months} onChange={() => onDraftChange({ cycle: months })} />
                       <strong>{months} tháng</strong>
                     </label>
                   ))}
                 </div>
               </fieldset>
               <label className="flow-field time-field">Giờ nhắc theo giờ thiết bị
-                <input type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
+                <input type="time" value={time} onChange={(event) => onDraftChange({ time: event.target.value })} required />
               </label>
               <div className="flow-callout">
                 <CalendarDays size={22} />
@@ -165,7 +166,7 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
                 <div className="payment-options">
                   {paymentOptions.map(({ value, icon: Icon, detail }) => (
                     <label key={value} className="flow-option payment-option">
-                      <input type="radio" name="payment" checked={payment === value} onChange={() => setPayment(value)} required />
+                      <input type="radio" name="payment" checked={payment === value} onChange={() => onDraftChange({ payment: value })} required />
                       <Icon size={22} aria-hidden="true" />
                       <div><strong>{paymentLabels[value]}</strong><span>{detail}</span></div>
                     </label>
@@ -183,22 +184,25 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
             </>}
             {step === "review" && <>
               <dl className="review-lines">
-                <div><dt>Gói và kích cỡ <button type="button" className="text-link" onClick={() => setStep("package")}>Chỉnh sửa</button></dt>
+                <div><dt>Gói và kích cỡ <button type="button" className="text-link" onClick={() => onStepChange("package")}>Chỉnh sửa</button></dt>
                   <dd>{selected.name} Essentials · Đồ lót {underwearSize} · Tất {sockSize}{selected.shirtCount > 0 && ` · Áo ${shirtSize}`} · {color}</dd>
                 </div>
-                {schedule && <div><dt>{scheduleLabel} <button type="button" className="text-link" onClick={() => setStep("schedule")}>Chỉnh lịch</button></dt>
+                {schedule && <div><dt>{scheduleLabel} <button type="button" className="text-link" onClick={() => onStepChange("schedule")}>Chỉnh lịch</button></dt>
                   <dd>{schedule} lúc {time} · {cycle} tháng</dd>
                 </div>}
-                {payment && <div><dt>Thanh toán mô phỏng <button type="button" className="text-link" onClick={() => setStep("payment")}>Đổi phương thức</button></dt>
+                {payment && <div><dt>Thanh toán mô phỏng <button type="button" className="text-link" onClick={() => onStepChange("payment")}>Đổi phương thức</button></dt>
                   <dd>{paymentLabels[payment]}</dd>
                 </div>}
               </dl>
-              <div className="mobile-review-total"><span>Tổng mô phỏng <strong>{money(selected.price)}</strong></span><span>Thu tiền thật <strong>0đ</strong></span></div>
               <div className="flow-callout"><ClipboardCheck size={21} /><div><strong>Xác nhận đơn thử</strong>
                 <p>{mode === "subscription" ? "Bạn đang xác nhận gói của lượt này. Các kỳ sau cần xác nhận riêng." : "Prototype chỉ ghi nhận kết quả thử trên thiết bị này."}</p>
               </div></div>
             </>}
             <div className="flow-actions">
+              <dl className="mobile-order-total" aria-label="Tóm tắt trước khi tiếp tục">
+                <div><dt>{selected.name} Essentials</dt><dd>{money(selected.price)}</dd></div>
+                <div><dt>Thu tiền thật</dt><dd>0đ</dd></div>
+              </dl>
               <button type="submit" className="button button-dark" disabled={step === "payment" && !payment}>
                 {step === "review" ? "Xác nhận đơn mô phỏng" : `Tiếp tục đến ${stepLabels[steps[position + 1]].toLowerCase()}`}
                 {step === "review" ? <Check size={17} /> : <ArrowRight size={17} />}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   clearResearchResults,
+  createResultId,
   createResultsCsv,
   isResearchStorageKey,
   readResearchResults,
@@ -23,16 +24,28 @@ import {
 } from "./researchResults";
 import { Checkout } from "./Checkout";
 import { OrderDetails } from "./OrderDetails";
+import { checkoutSteps, newDraft, type CheckoutDraft, type Step } from "./checkoutDraft";
 import { downloadFile, modeLabels, money, packages, type Mode, type PackageKey } from "./checkoutModel";
 
 type Screen =
   | { name: "catalog" }
-  | { name: "checkout"; mode: Mode; previous?: ResearchResult }
+  | { name: "checkout"; mode: Mode; step: Step; flow: string }
   | { name: "orders"; id?: string };
 
+type NavigationState = { essentials?: { screen: Screen; previous?: Screen } };
+
+const catalog: Screen = { name: "catalog" };
+
 function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "catalog" });
-  const [pack, setPack] = useState<PackageKey>("everyday");
+  const [screen, setScreen] = useState<Screen>(catalog);
+  const [draft, setDraft] = useState(newDraft);
+  const [initialFlow] = useState(createResultId);
+  const flow = useRef(initialFlow);
+  const activeScreen = useRef<Screen>(catalog);
+  const completedFlows = useRef(new Map<string, string>());
+  const revealedCards = useRef(new Set<string>());
+  const clearDialog = useRef<HTMLDialogElement>(null);
+  const pack = draft.pack;
   const [storedResults, setStoredResults] = useState(readResearchResults);
   const [temporaryResults, setTemporaryResults] = useState<ResearchResult[]>([]);
   const [toast, setToast] = useState("");
@@ -50,16 +63,51 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const restoration = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    window.history.replaceState({ essentials: { screen: catalog } }, "");
+    function restoreScreen(event: PopStateEvent) {
+      let next = (event.state as NavigationState | null)?.essentials?.screen ?? catalog;
+      if (next.name === "checkout") {
+        const order = completedFlows.current.get(next.flow);
+        if (order) next = { name: "orders", id: order };
+        else if (next.flow !== flow.current) next = catalog;
+      }
+      const cameFromCheckout = activeScreen.current.name === "checkout";
+      activeScreen.current = next;
+      setScreen(next);
+      if (next.name === "catalog") {
+        window.requestAnimationFrame(() => {
+          const id = window.location.hash.slice(1);
+          if (id === "experience" || (!id && cameFromCheckout)) focusPurchaseOptions("auto");
+          else if (id) document.getElementById(id)?.scrollIntoView({ block: "start" });
+          else window.scrollTo({ top: 0, behavior: "auto" });
+        });
+      }
+    }
+    window.addEventListener("popstate", restoreScreen);
+    return () => {
+      window.removeEventListener("popstate", restoreScreen);
+      window.history.scrollRestoration = restoration;
+    };
+  }, []);
+
+  useEffect(() => {
     if (screen.name !== "catalog" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
       || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
+        const key = entry.target.getAttribute("data-reveal");
+        if (key) revealedCards.current.add(key);
         entry.target.classList.add("motion-visible");
         observer.unobserve(entry.target);
       }
     }, { threshold: 0.14 });
-    document.querySelectorAll(".package-card, .mode-card").forEach((card) => observer.observe(card));
+    document.querySelectorAll("[data-reveal]").forEach((card) => {
+      const key = card.getAttribute("data-reveal");
+      if (key && !revealedCards.current.has(key)) observer.observe(card);
+    });
     return () => observer.disconnect();
   }, [screen.name]);
 
@@ -82,9 +130,22 @@ function App() {
     }
   }
 
+  function navigate(next: Screen, replace = false) {
+    const previous = (window.history.state as NavigationState | null)?.essentials?.previous;
+    const state: NavigationState = { essentials: { screen: next, previous: replace ? previous : screen } };
+    if (replace) window.history.replaceState(state, "");
+    else window.history.pushState(state, "");
+    activeScreen.current = next;
+    setScreen(next);
+  }
+
   function confirmOrder(entry: ResearchResult) {
+    if (screen.name !== "checkout" || !entry.checkout || completedFlows.current.has(screen.flow)) return;
     saveOrder(entry);
-    setScreen({ name: "orders", id: entry.checkout?.id });
+    completedFlows.current.set(screen.flow, entry.checkout.id);
+    setDraft(newDraft(entry.checkout.pack));
+    flow.current = createResultId();
+    navigate({ name: "orders", id: entry.checkout.id }, true);
   }
 
   function exportResults() {
@@ -99,15 +160,46 @@ function App() {
   }
 
   function openCatalog(reset = true) {
-    if (reset) setPack("everyday");
-    setScreen({ name: "catalog" });
-    window.requestAnimationFrame(() => focusPurchaseOptions("instant"));
+    if (reset) {
+      flow.current = createResultId();
+      setDraft(newDraft());
+    }
+    navigate(catalog);
+    window.requestAnimationFrame(() => focusPurchaseOptions("auto"));
+  }
+
+  function openCheckout(mode: Mode) {
+    navigate({ name: "checkout", mode, step: "package", flow: flow.current });
+  }
+
+  function goToStep(step: Step) {
+    if (screen.name === "checkout") navigate({ ...screen, step });
+  }
+
+  function goBackFromCheckout() {
+    if (screen.name !== "checkout") return;
+    const steps = checkoutSteps(screen.mode);
+    const previousStep = steps[steps.indexOf(screen.step) - 1];
+    const previous = (window.history.state as NavigationState | null)?.essentials?.previous;
+    if ((!previousStep && previous?.name === "catalog") ||
+      (previous?.name === "checkout" && previous.flow === screen.flow && previous.mode === screen.mode && previous.step === previousStep)) {
+      window.history.back();
+    } else if (previousStep) {
+      goToStep(previousStep);
+    } else {
+      openCatalog(false);
+    }
+  }
+
+  function updateDraft(changes: Partial<CheckoutDraft>) {
+    setDraft((current) => ({ ...current, ...changes }));
   }
 
   function purchaseAgain(entry: ResearchResult) {
     if (!entry.checkout) return;
-    setPack(entry.checkout.pack);
-    setScreen({ name: "checkout", mode: entry.checkout.mode, previous: entry });
+    flow.current = createResultId();
+    setDraft(newDraft(entry.checkout.pack, entry));
+    openCheckout(entry.checkout.mode);
   }
 
   const clearResults = () => {
@@ -136,8 +228,8 @@ function App() {
         <a className="brand" href="#top" aria-label="Coolmate Essentials" onClick={(event) => {
           if (screen.name === "catalog") return;
           event.preventDefault();
-          setScreen({ name: "catalog" });
-          window.scrollTo({ top: 0, behavior: "instant" });
+          navigate(catalog);
+          window.requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "auto" }));
         }}>
           <BrandIdentity />
         </a>
@@ -147,7 +239,7 @@ function App() {
           <a href="#experience">Trải nghiệm</a>
         </nav>}
         {orders.length > 0 ? (
-          <button className="button button-outline nav-cta" onClick={() => setScreen({ name: "orders" })}>
+          <button className="button button-outline nav-cta" onClick={() => navigate({ name: "orders" })}>
             Đơn và lịch <ShoppingBag size={16} />
           </button>
         ) : screen.name === "catalog" && (
@@ -155,12 +247,13 @@ function App() {
         )}
       </header>
 
-      {screen.name === "checkout" && <Checkout mode={screen.mode} initialPack={pack} previous={screen.previous} onExit={() => openCatalog(false)} onConfirm={confirmOrder} />}
+      {screen.name === "checkout" && <Checkout mode={screen.mode} step={screen.step} draft={draft}
+        onDraftChange={updateDraft} onStepChange={goToStep} onBack={goBackFromCheckout} onConfirm={confirmOrder} />}
       {screen.name === "orders" && (
         <OrderDetails orders={orders} selectedId={screen.id} saved={savedOrder}
-          onSelect={(id) => setScreen({ name: "orders", id })}
+          onSelect={(id) => navigate({ name: "orders", id }, true)}
           onSkip={(entry) => saveOrder({ ...entry, skipped: entry.skipped === "Có" ? "Không" : "Có" })}
-          onRepeat={purchaseAgain} onExit={openCatalog} />
+          onRepeat={purchaseAgain} onExit={() => openCatalog()} />
       )}
 
       {screen.name === "catalog" && <main id="top">
@@ -207,7 +300,7 @@ function App() {
           </div>
           <div className="package-grid">
             {(Object.entries(packages) as [PackageKey, typeof packages[PackageKey]][]).map(([key, item]) => (
-              <button key={key} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { setPack(key); focusPurchaseOptions("auto"); }} aria-pressed={pack === key}>
+              <button key={key} data-reveal={`package-${key}`} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { updateDraft({ pack: key }); focusPurchaseOptions("auto"); }} aria-pressed={pack === key}>
                 <div className="package-image-row">
                   {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>}
                   <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
@@ -231,9 +324,9 @@ function App() {
               <p>Gói đang chọn <strong>{packages[pack].name} Essentials · {money(packages[pack].price)}</strong></p>
             </div>
             <div className="mode-grid">
-              <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => setScreen({ name: "checkout", mode: "once" })} />
-              <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => setScreen({ name: "checkout", mode: "reminder" })} />
-              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => setScreen({ name: "checkout", mode: "subscription" })} />
+              <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => openCheckout("once")} />
+              <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => openCheckout("reminder")} />
+              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />
             </div>
           </div>
         </section>
@@ -257,9 +350,17 @@ function App() {
               <a href="https://www.linkbout.com/fynis" target="_blank" rel="noopener noreferrer">www.linkbout.com/fynis</a>
             </p>
           </div>
-          <button className="clear-data" onClick={clearResults}><X size={13} /> Xóa dữ liệu thử</button>
+          <button className="clear-data" onClick={() => clearDialog.current?.showModal()}><X size={13} /> Xóa dữ liệu thử</button>
         </div>
       </footer>
+      <dialog className="clear-dialog" ref={clearDialog} aria-labelledby="clear-title" aria-describedby="clear-description">
+        <h2 id="clear-title">Xóa dữ liệu thử?</h2>
+        <p id="clear-description">Thao tác này xóa {resultCount} lượt thử đã lưu trong trình duyệt này. Hãy tải CSV trước nếu bạn cần giữ kết quả.</p>
+        <form method="dialog" className="dialog-actions">
+          <button className="button button-outline" autoFocus>Hủy</button>
+          <button className="button button-dark" onClick={clearResults}>Xóa dữ liệu</button>
+        </form>
+      </dialog>
       {toast && <div className="toast" role="status"><CheckCircle2 size={17} />{toast}<button onClick={() => setToast("")} aria-label="Đóng thông báo"><X size={15} /></button></div>}
     </div>
   );
@@ -273,7 +374,7 @@ function BrandIdentity() {
 }
 
 function ModeCard({ icon, mode, description, action, onClick }: { icon: React.ReactNode; mode: Mode; description: string; action: string; onClick: () => void }) {
-  return <article className="mode-card">
+  return <article className="mode-card" data-reveal={`mode-${mode}`}>
     <span className="mode-icon">{icon}</span>
     <h3>{modeLabels[mode]}</h3><p>{description}</p>
     <button type="button" className="button button-outline" onClick={onClick}>{action} <ArrowRight size={16} /></button>

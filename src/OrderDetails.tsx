@@ -21,7 +21,7 @@ export function OrderDetails({
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
-    document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "instant" });
+    document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "auto" });
   }, []);
   const date = details && formatDate(scheduleDate(details.createdAt, details.cycle, skipped));
   const firstDate = details && formatDate(scheduleDate(details.createdAt, details.cycle));
