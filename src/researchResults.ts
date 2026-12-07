@@ -1,0 +1,86 @@
+export type ResearchResult = {
+  participant: string;
+  date: string;
+  mode: string;
+  package: string;
+  cycle: string;
+  shirtSize: string;
+  underwearSize: string;
+  sockSize: string;
+  color: string;
+  skipped: string;
+  confirmed: string;
+};
+
+const legacyKey = "coolmate-prototype-results";
+const entryPrefix = `${legacyKey}:`;
+const columns = ["participant", "date", "mode", "package", "cycle", "shirtSize", "underwearSize", "sockSize", "color", "skipped", "confirmed"] as const;
+const header = ["Mã người tham gia", "Thời gian", "Cách mua", "Gói", "Chu kỳ", "Size áo", "Size đồ lót", "Size tất", "Ưu tiên màu", "Đã bỏ qua kỳ", "Trạng thái"];
+
+export function isResearchStorageKey(key: string | null): boolean {
+  return key === null || key === legacyKey || key.startsWith(entryPrefix);
+}
+
+function entryKeys(storage: Storage): string[] {
+  return Object.keys(storage).filter((key) => key.startsWith(entryPrefix)).sort();
+}
+
+function parseSaved(value: string | null): unknown {
+  try {
+    return value === null ? null : JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+function isResearchResult(value: unknown): value is ResearchResult {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return columns.every((key) => typeof record[key] === "string");
+}
+
+export function readResearchResults(): ResearchResult[] {
+  try {
+    const storage = window.localStorage;
+    const legacy = parseSaved(storage.getItem(legacyKey));
+    const results = Array.isArray(legacy) ? legacy.filter(isResearchResult) : [];
+    for (const key of entryKeys(storage)) {
+      const entry = parseSaved(storage.getItem(key));
+      if (isResearchResult(entry)) results.push(entry);
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+export function createResultId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
+export function saveResearchResult(id: string, date: Date, entry: ResearchResult): boolean {
+  try {
+    // Each result gets its own key so simultaneous confirmations cannot overwrite a shared list.
+    window.localStorage.setItem(`${entryPrefix}${date.getTime()}:${id}`, JSON.stringify(entry));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearResearchResults(): boolean {
+  try {
+    const storage = window.localStorage;
+    for (const key of [...entryKeys(storage), legacyKey]) storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function createResultsCsv(results: ResearchResult[]): string {
+  const csvCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+  const rows = [header, ...results.map((entry) => columns.map((key) => entry[key]))];
+  return "\uFEFF" + rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+}

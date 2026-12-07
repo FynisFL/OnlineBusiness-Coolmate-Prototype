@@ -17,9 +17,11 @@ A small, responsive research prototype for comparing three ways to buy everyday 
 ## Run locally
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
+
+Open the local URL printed by Vite to view the live development build.
 
 ## Build
 
@@ -36,5 +38,5 @@ This repository publishes the `main` branch from its root. The root `index.html`
 - This is a student concept prototype, not an official Coolmate checkout.
 - The prices are proposed research prices based on the team's Session 5 report.
 - No payment is collected and no order is sent to Coolmate.
-- Prototype choices are saved only in the participant's current browser. Use **Export test results** to download a CSV; nothing is transmitted to a server.
+- Prototype choices are saved in the current browser. Use **Tải kết quả thử** to download a CSV. If browser storage is unavailable, download the CSV before closing or reloading the page.
 - Product imagery was cropped from the team's submitted Session 5 report for this prototype.
