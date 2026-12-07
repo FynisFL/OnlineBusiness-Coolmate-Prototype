@@ -50,6 +50,20 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (screen.name !== "catalog" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("motion-visible");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.14 });
+    document.querySelectorAll(".package-card, .mode-card").forEach((card) => observer.observe(card));
+    return () => observer.disconnect();
+  }, [screen.name]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 3200);
     return () => window.clearTimeout(timer);
@@ -160,7 +174,17 @@ function App() {
             <div className="hero-trust"><span><Check size={15} /> Tự xác nhận từng đơn</span><span><Check size={15} /> Linh hoạt bỏ qua kỳ</span></div>
           </div>
           <div className="hero-art">
-            <div className="hero-photo-main"><img src="./images/cotton-tee.jpg" alt="Mẫu mặc áo thun trắng Cotton 220GSM Coolmate" fetchPriority="high" width="450" height="432" /></div>
+            <div className="hero-photo-main">
+              <img
+                src="./images/cotton-220-hero-720.webp"
+                srcSet="./images/cotton-220-hero-720.webp 720w, ./images/cotton-220-hero-1440.webp 1440w"
+                sizes="(max-width: 680px) calc(100vw - 30px), (max-width: 1304px) 47vw, 600px"
+                alt="Mẫu mặc áo thun trắng Cotton 220GSM Coolmate"
+                fetchPriority="high"
+                width="1440"
+                height="1920"
+              />
+            </div>
             <span className="hero-product-label">Áo thun Cotton 220GSM</span>
           </div>
         </section>

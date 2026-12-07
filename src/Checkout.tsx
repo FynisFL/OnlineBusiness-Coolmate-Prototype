@@ -108,10 +108,10 @@ export function Checkout({ mode, initialPack, previous, onExit, onConfirm }: Che
         </ol>
         <div className="flow-title">
           <p className="section-kicker">{modeLabels[mode]}</p>
-          <h1 tabIndex={-1} ref={heading}>{stepTitles[step]}</h1>
+          <h1 key={step} className="motion-step" tabIndex={-1} ref={heading}>{stepTitles[step]}</h1>
         </div>
         <div className="checkout-grid">
-          <form className="flow-panel" onSubmit={submit}>
+          <form key={step} className="flow-panel motion-step" onSubmit={submit}>
             {step === "package" && <>
               <fieldset>
                 <legend>Combo Essentials</legend>

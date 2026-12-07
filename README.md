@@ -40,6 +40,6 @@ This repository publishes the `main` branch from its root. The root `index.html`
 - The prices are proposed research prices based on the team's Session 5 report.
 - No payment is collected and no order is sent to Coolmate.
 - Prototype choices are saved in the current browser. Use **Tải kết quả thử** to download a CSV. If browser storage is unavailable, download the CSV before closing or reloading the page.
-- Product imagery was cropped from the team's submitted Session 5 report for this prototype.
+- The banner photo is from [Coolmate’s Cotton 220GSM product page](https://www.coolmate.me/product/ao-thun-100-cotton-220gsm). The combo thumbnails come from the team’s Session 5 report.
 
 Visual reference: [Coolmate](https://www.coolmate.me/), including the [Coolmate wordmark image](https://www.coolmate.me/images/logo.png) used to identify the brand studied. Plus Jakarta Sans is distributed under the SIL Open Font License.

@@ -39,7 +39,7 @@ export function OrderDetails({
         {entry && details && (
           <div className="checkout-grid">
             <div className="order-stack">
-              <section className="flow-panel receipt-panel">
+              <section key={details.id} className="flow-panel receipt-panel motion-step">
                 <div className="receipt-title"><span className="receipt-icon"><Check size={23} /></span><div>
                   <h2>Đã xác nhận đơn thử</h2><p>CM-{details.id} · {modeLabels[details.mode]}</p>
                 </div></div>
@@ -72,7 +72,7 @@ export function OrderDetails({
                     {skipped ? <RotateCcw size={16} /> : <SkipForward size={16} />} {skipped ? "Khôi phục kỳ đã bỏ qua" : "Bỏ qua kỳ tiếp theo"}
                   </button>}
                 </div>
-                <div id="reminder-preview" hidden={!showPreview} className="reminder-preview">
+                <div id="reminder-preview" hidden={!showPreview} className="reminder-preview motion-step">
                   <p>{date} · {details.time}</p>
                   <strong>{isSubscription ? "Đến lúc xem lại gói Essentials" : "Bạn có muốn mua lại gói Essentials?"}</strong>
                   <p>Xem lại gói {entry.package}, chỉnh kích cỡ hoặc bắt đầu một đơn thử mới khi bạn cần.</p>
