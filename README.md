@@ -29,7 +29,7 @@ npm run build
 
 ## Deploy to GitHub Pages
 
-The included GitHub Actions workflow builds and deploys the `main` branch. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. After the first successful run, GitHub shows the live page URL in the Pages settings.
+This repository publishes the `main` branch from its root. The root `index.html` redirects visitors to the compiled site in `dist/`. After changing the app, run `npm run build` and commit the updated `dist/` folder as well as the source files.
 
 ## Research prototype notes
 
