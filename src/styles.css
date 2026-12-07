@@ -25,6 +25,10 @@ h1, h2, h3, p { margin-top: 0; }
 .ribbon-dot { width: 6px; height: 6px; border-radius: 50%; background: #8da5ff; flex: 0 0 6px; }
 .export-link { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: #d0daff; padding: 3px 0; font-size: 11px; font-weight: 700; cursor: pointer; }
 .export-link:hover { text-decoration: underline; }
+.ribbon-actions { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; }
+.sound-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 29px; padding: 3px 8px; border: 1px solid #697189; border-radius: 5px; background: transparent; color: #e5eaff; font-size: 11px; font-weight: 700; cursor: pointer; }
+.sound-toggle[aria-pressed="true"] { border-color: #aabdff; background: #33436f; color: #fff; }
+.sound-toggle:hover { border-color: #e5eaff; }
 .topbar { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .brand { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .brand-logo { display: block; width: 90px; height: auto; }

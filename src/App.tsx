@@ -11,6 +11,8 @@ import {
   RotateCcw,
   ShoppingBag,
   SkipForward,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -24,6 +26,7 @@ import {
 } from "./researchResults";
 import { Checkout } from "./Checkout";
 import { OrderDetails } from "./OrderDetails";
+import { useSoundEffects } from "./useSoundEffects";
 import { checkoutSteps, newDraft, type CheckoutDraft, type Step } from "./checkoutDraft";
 import { downloadFile, modeLabels, money, packages, type Mode, type PackageKey } from "./checkoutModel";
 
@@ -46,6 +49,7 @@ function App() {
   const revealedCards = useRef(new Set<string>());
   const clearDialog = useRef<HTMLDialogElement>(null);
   const pack = draft.pack;
+  const sound = useSoundEffects();
   const [storedResults, setStoredResults] = useState(readResearchResults);
   const [temporaryResults, setTemporaryResults] = useState<ResearchResult[]>([]);
   const [toast, setToast] = useState("");
@@ -142,6 +146,7 @@ function App() {
   function confirmOrder(entry: ResearchResult) {
     if (screen.name !== "checkout" || !entry.checkout || completedFlows.current.has(screen.flow)) return;
     saveOrder(entry);
+    void sound.play("success");
     completedFlows.current.set(screen.flow, entry.checkout.id);
     setDraft(newDraft(entry.checkout.pack));
     flow.current = createResultId();
@@ -169,11 +174,14 @@ function App() {
   }
 
   function openCheckout(mode: Mode) {
+    void sound.play("step");
     navigate({ name: "checkout", mode, step: "package", flow: flow.current });
   }
 
   function goToStep(step: Step) {
-    if (screen.name === "checkout") navigate({ ...screen, step });
+    if (screen.name !== "checkout" || step === screen.step) return;
+    void sound.play("step");
+    navigate({ ...screen, step });
   }
 
   function goBackFromCheckout() {
@@ -192,6 +200,7 @@ function App() {
   }
 
   function updateDraft(changes: Partial<CheckoutDraft>) {
+    if (changes.pack || changes.cycle || changes.payment) void sound.play("select");
     setDraft((current) => ({ ...current, ...changes }));
   }
 
@@ -219,9 +228,16 @@ function App() {
       <div className="prototype-ribbon">
         <span className="ribbon-dot" />
         <span>Prototype sinh viên · Không nhận đơn hoặc thanh toán thật</span>
-        <button className="export-link" onClick={exportResults}>
-          <Download size={14} /> Tải kết quả thử ({resultCount})
-        </button>
+        <div className="ribbon-actions">
+          <button className="export-link" onClick={exportResults}>
+            <Download size={14} /> Tải kết quả thử ({resultCount})
+          </button>
+          {sound.supported && <button type="button" className="sound-toggle" onClick={sound.toggle}
+            aria-label="Hiệu ứng âm thanh" aria-pressed={sound.enabled}>
+            {sound.enabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+            <span>Âm thanh</span>
+          </button>}
+        </div>
       </div>
 
       <header className="topbar">
@@ -252,7 +268,10 @@ function App() {
       {screen.name === "orders" && (
         <OrderDetails orders={orders} selectedId={screen.id} saved={savedOrder}
           onSelect={(id) => navigate({ name: "orders", id }, true)}
-          onSkip={(entry) => saveOrder({ ...entry, skipped: entry.skipped === "Có" ? "Không" : "Có" })}
+          onSkip={(entry) => {
+            saveOrder({ ...entry, skipped: entry.skipped === "Có" ? "Không" : "Có" });
+            void sound.play("select");
+          }}
           onRepeat={purchaseAgain} onExit={() => openCatalog()} />
       )}
 
