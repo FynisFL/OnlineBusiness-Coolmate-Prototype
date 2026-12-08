@@ -111,11 +111,14 @@ h1, h2, h3, p { margin-top: 0; }
 .research-side .text-link { color: #2940a1; }
 .footer { background: #17181d; color: #fff; }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; min-height: 76px; gap: 13px; font-size: 11px; }
-.footer-info { min-width: 0; line-height: 1.5; }
-.footer-info p { margin: 0; }
-.footer-info .footer-credit { margin-top: 4px; color: #d7dfff; }
-.footer-credit a { text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-.footer-credit a:hover { color: #fff; }
+.footer-notice { margin: 0; color: #c0c4d2; line-height: 1.5; }
+.footer-credit { display: flex; justify-content: space-between; align-items: center; gap: 12px 22px; padding-block: 13px; border-top: 1px solid #3a3e4b; font-size: 12px; }
+.footer-creator { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 0; color: #c0c4d2; }
+.footer-credit-label { font-size: 11px; font-weight: 700; }
+.footer-creator strong { color: #fff; font-size: 14px; font-weight: 800; }
+.footer-profile { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; color: #b9c9ff; white-space: nowrap; font-weight: 700; }
+.footer-profile:hover, .footer-profile:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
+.footer-profile:focus-visible { outline-color: #b9c9ff; }
 .footer-brand .brand-logo { filter: brightness(0) invert(1); }
 .footer-brand .brand-sub { border-color: #626570; }
 .clear-data { display: inline-flex; align-items: center; gap: 5px; padding: 7px 0; border: 0; background: none; color: #e6e9ff; font-size: 11px; cursor: pointer; }
@@ -156,7 +159,10 @@ h1, h2, h3, p { margin-top: 0; }
   .research-card { grid-template-columns: auto minmax(0, 1fr); padding: 13px; }
   .research-side { grid-column: 2; }
   .footer-inner { flex-wrap: wrap; padding-block: 9px 14px; }
-  .footer-info { order: 3; width: 100%; }
+  .footer-notice { order: 3; width: 100%; }
+  .footer-credit { align-items: flex-start; flex-wrap: wrap; gap: 4px 14px; padding-block: 13px 8px; }
+  .footer-creator { flex: 1 0 100%; }
+  .footer-credit-label { flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

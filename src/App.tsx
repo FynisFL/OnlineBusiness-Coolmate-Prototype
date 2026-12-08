@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
+  ArrowUpRight,
   Bell,
   Check,
   CheckCircle2,
@@ -362,14 +363,19 @@ function App() {
       <footer className="footer">
         <div className="section-wrap footer-inner">
           <div className="brand footer-brand"><BrandIdentity /></div>
-          <div className="footer-info">
-            <p>Prototype sinh viên · Không phải website bán hàng của Coolmate</p>
-            <p className="footer-credit">
-              prototype make by FynisFL (NguyenTruongDuy). info:{" "}
-              <a href="https://www.linkbout.com/fynis" target="_blank" rel="noopener noreferrer">www.linkbout.com/fynis</a>
-            </p>
-          </div>
+          <p className="footer-notice">Prototype sinh viên · Không phải website bán hàng của Coolmate</p>
           <button className="clear-data" onClick={() => clearDialog.current?.showModal()}><X size={13} /> Xóa dữ liệu thử</button>
+        </div>
+        <div className="section-wrap footer-credit">
+          <div className="footer-creator">
+            <span className="footer-credit-label">© 2026 · Prototype by</span>
+            <strong>FynisFL</strong>
+            <span>Nguyễn Trường Duy</span>
+          </div>
+          <a className="footer-profile" href="https://www.linkbout.com/fynis" target="_blank" rel="noopener noreferrer"
+            aria-label="Hồ sơ cá nhân của Nguyễn Trường Duy (mở tab mới)">
+            Hồ sơ cá nhân <ArrowUpRight size={15} aria-hidden="true" />
+          </a>
         </div>
       </footer>
       <dialog className="clear-dialog" ref={clearDialog} aria-labelledby="clear-title" aria-describedby="clear-description">
