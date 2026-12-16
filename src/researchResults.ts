@@ -1,10 +1,12 @@
 import { formatDate, hasCheckoutDetails, paymentLabels, scheduleDate, packages, type CheckoutDetails } from "./checkoutModel";
 
-export type Plan = Pick<CheckoutDetails, "pack" | "cycle"> & {
+export type ProductColors = { shirtColor?: string; underwearColor?: string; sockColor?: string };
+export type Plan = ProductColors & Pick<CheckoutDetails, "pack" | "cycle"> & {
   shirtSize: string; underwearSize: string; sockSize: string; color: string;
 };
 
-export type ResearchResult = {
+export type ResearchResult = ProductColors & {
+  events?: {at: string; action: string}[];
   plan?: Plan;
   cancelled?: boolean;
   previousId?: string;
@@ -93,7 +95,7 @@ export function clearResearchResults(): boolean {
 
 export function createResultsCsv(results: ResearchResult[]): string {
   const csvCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const extraColumns = ["Mã đơn thử", "Phương thức mô phỏng", "Lịch tiếp theo", "Trạng thái gói", "Gói kỳ tới", "Chu kỳ tới", "Đơn trước"];
+  const extraColumns = ["Mã đơn thử", "Phương thức mô phỏng", "Lịch tiếp theo", "Trạng thái gói", "Gói kỳ tới", "Chu kỳ tới", "Đơn trước", "Lịch sử thao tác"];
   const renewed = new Set(results.map(item => item.previousId));
   const rows = results.map((entry) => {
     const details = entry.checkout;
@@ -107,7 +109,7 @@ export function createResultsCsv(results: ResearchResult[]): string {
     const values = columns.map((key) => entry[key]);
     return [...values, details ? `CM-${details.id}` : "", details ? paymentLabels[details.payment] : "", schedule, status,
       active && details ? packages[entry.plan?.pack ?? details.pack].name : "",
-      active ? `${cycle} tháng` : "", entry.previousId ?? ""];
+      active ? `${cycle} tháng` : "", entry.previousId ?? "", entry.events?.map(e => e.at + " · " + e.action).join(" | ") ?? ""];
   });
   return "\uFEFF" + [[...header, ...extraColumns], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

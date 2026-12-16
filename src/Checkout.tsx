@@ -10,11 +10,7 @@ import {
 import { createResultId, type ResearchResult } from "./researchResults";
 import { checkoutSteps, type CheckoutDraft, type Step } from "./checkoutDraft";
 
-export const sizes = ["S", "M", "L", "XL", "2XL"];
-export const shirtSizes = [...sizes, "3XL"];
-export const sockSizes = ["35–38", "39–42", "43–46"];
-export const colors = ["Trung tính", "Đen", "Trắng"];
-
+import { Preferences, colorSummary } from "./Preferences";
 const paymentOptions = [
   { value: "cod", icon: Truck, detail: "Mô phỏng trả tiền khi nhận gói." },
   { value: "qr", icon: ScanLine, detail: "Mô phỏng xác nhận chuyển khoản." },
@@ -22,6 +18,7 @@ const paymentOptions = [
 ] as const;
 
 const stepLabels: Record<Step, string> = {
+  preferences: "Tùy chọn",
   package: "Chọn gói",
   schedule: "Lên lịch",
   payment: "Thanh toán",
@@ -29,7 +26,8 @@ const stepLabels: Record<Step, string> = {
 };
 
 const stepTitles: Record<Step, string> = {
-  package: "Chọn gói và kích cỡ",
+  preferences: "Chọn kích cỡ và màu sắc",
+  package: "Chọn gói Essentials",
   schedule: "Lịch của bạn",
   payment: "Chọn phương thức thanh toán",
   review: "Kiểm tra trước khi đặt",
@@ -46,10 +44,11 @@ type CheckoutProps = {
 };
 
 export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBack, onConfirm }: CheckoutProps) {
-  const { pack, shirtSize, underwearSize, sockSize, color, cycle, time, payment, participant, anchor } = draft;
+  const { pack, shirtSize, underwearSize, sockSize, cycle, time, payment, participant, anchor } = draft;
   const heading = useRef<HTMLHeadingElement>(null);
   const steps = checkoutSteps(mode);
   const position = steps.indexOf(step);
+  const color = colorSummary(draft);
   const selected = packages[pack];
   const schedule = mode === "once" ? "" : formatDate(scheduleDate(anchor, cycle));
   const scheduleLabel = mode === "reminder" ? "Ngày nhắc mua lại" : "Kỳ xem lại tiếp theo";
@@ -86,6 +85,8 @@ export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBac
       cycle: mode === "once" ? "Không áp dụng" : `${cycle} tháng`,
       shirtSize: selected.shirtCount ? shirtSize : "Không áp dụng",
       underwearSize, sockSize, color,
+      shirtColor: draft.shirtColor ?? draft.color, underwearColor: draft.underwearColor ?? draft.color, sockColor: draft.sockColor ?? draft.color,
+      events: [{at: new Date().toLocaleString("vi-VN"), action: "Xác nhận " + selected.name + (mode === "subscription" ? " · " + cycle + " tháng" : "")}],
       skipped: "Không",
       confirmed: mode === "reminder" ? "Đặt nhắc mua" : "Có",
       checkout,
@@ -127,12 +128,9 @@ export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBac
                   ))}
                 </div>
               </fieldset>
-              <div className="preference-grid">
-                {selected.shirtCount > 0 && <SelectField label="Size áo thun" value={shirtSize} values={shirtSizes} onChange={(value) => onDraftChange({ shirtSize: value })} />}
-                <SelectField label="Size đồ lót" value={underwearSize} values={sizes} onChange={(value) => onDraftChange({ underwearSize: value })} />
-                <SelectField label="Size tất" value={sockSize} values={sockSizes} onChange={(value) => onDraftChange({ sockSize: value })} />
-                <SelectField label="Ưu tiên màu" value={color} values={colors} onChange={(value) => onDraftChange({ color: value })} />
-              </div>
+            </>}
+            {step === "preferences" && <>
+              <Preferences plan={draft} change={onDraftChange} />
               <label className="flow-field"><span>Mã người tham gia <small>(tùy chọn)</small></span>
                 <input value={participant} onChange={(event) => onDraftChange({ participant: event.target.value })} maxLength={16} placeholder="Ví dụ P01" autoComplete="off" />
               </label>
@@ -185,7 +183,9 @@ export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBac
             {step === "review" && <>
               <dl className="review-lines">
                 <div><dt>Gói và kích cỡ <button type="button" className="text-link" onClick={() => onStepChange("package")}>Chỉnh sửa</button></dt>
-                  <dd>{selected.name} Essentials · Đồ lót {underwearSize} · Tất {sockSize}{selected.shirtCount > 0 && ` · Áo ${shirtSize}`} · {color}</dd>
+                  <dd>{selected.name} Essentials · Đồ lót {underwearSize} · Tất {sockSize}{selected.shirtCount > 0 && ` · Áo ${shirtSize}`}</dd>
+                </div>
+                <div><dt>Màu sắc <button type="button" className="text-link" onClick={() => onStepChange("preferences")}>Sửa tùy chọn</button></dt><dd>{color}</dd>
                 </div>
                 {schedule && <div><dt>{scheduleLabel} <button type="button" className="text-link" onClick={() => onStepChange("schedule")}>Chỉnh lịch</button></dt>
                   <dd>{schedule} lúc {time} · {cycle} tháng</dd>
@@ -226,12 +226,4 @@ export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBac
       </div>
     </main>
   );
-}
-
-export function SelectField({ label, value, values, onChange }: { label: string; value: string; values: string[]; onChange: (value: string) => void }) {
-  return <label className="flow-field">{label}
-    <select value={value} onChange={(event) => onChange(event.target.value)}>
-      {values.map((option) => <option key={option}>{option}</option>)}
-    </select>
-  </label>;
 }

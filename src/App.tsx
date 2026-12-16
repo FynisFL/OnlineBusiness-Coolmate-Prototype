@@ -1,3 +1,4 @@
+import { Comparison } from "./Comparison";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -34,7 +35,8 @@ import { downloadFile, modeLabels, money, packages, type Mode, type PackageKey }
 type Screen =
   | { name: "catalog" }
   | { name: "checkout"; mode: Mode; step: Step; flow: string }
-  | { name: "orders"; id?: string };
+  | { name: "compare" }
+  | { name: "orders"; id?: string; view?: "dashboard" | "renew" | "preview" };
 
 type NavigationState = { essentials?: { screen: Screen; previous?: Screen } };
 
@@ -98,7 +100,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (screen.name !== "catalog" || window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    if ((screen.name !== "catalog" && screen.name !== "compare") || window.matchMedia("(prefers-reduced-motion: reduce)").matches
       || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -174,6 +176,16 @@ function App() {
     window.requestAnimationFrame(() => focusPurchaseOptions("auto"));
   }
 
+  function compare(pack?: PackageKey) {
+    if (pack) updateDraft({pack});
+    else void sound.play("step");
+    navigate({ name: "compare" });
+  }
+
+  useEffect(() => {
+    if (screen.name === "compare") focusPurchaseOptions("auto");
+  }, [screen]);
+
   function openCheckout(mode: Mode) {
     void sound.play("step");
     navigate({ name: "checkout", mode, step: "package", flow: flow.current });
@@ -190,7 +202,7 @@ function App() {
     const steps = checkoutSteps(screen.mode);
     const previousStep = steps[steps.indexOf(screen.step) - 1];
     const previous = (window.history.state as NavigationState | null)?.essentials?.previous;
-    if ((!previousStep && previous?.name === "catalog") ||
+    if ((!previousStep && (previous?.name === "catalog" || previous?.name === "compare")) ||
       (previous?.name === "checkout" && previous.flow === screen.flow && previous.mode === screen.mode && previous.step === previousStep)) {
       window.history.back();
     } else if (previousStep) {
@@ -201,7 +213,7 @@ function App() {
   }
 
   function updateDraft(changes: Partial<CheckoutDraft>) {
-    if (changes.pack || changes.cycle || changes.payment) void sound.play("select");
+    if (changes.pack || changes.cycle || changes.payment || Object.keys(changes).some(key => /(Size|Color)$/.test(key))) void sound.play("select");
     setDraft((current) => ({ ...current, ...changes }));
   }
 
@@ -224,6 +236,23 @@ function App() {
     : undefined;
   const savedOrder = !currentOrder || !temporaryResults.some((entry) => entry.checkout?.id === currentOrder.checkout?.id);
 
+  const methods = (
+        <section className="experience-section" id="experience">
+          <div className="section-wrap experience-wrap">
+            {screen.name === "compare" && <button className="text-link flow-back" onClick={() => { navigate(catalog); requestAnimationFrame(() => document.getElementById("packages")?.scrollIntoView()); }}>← Xem các gói</button>}
+            <div className="experience-heading">
+              <div><h2 id="catalog-heading" tabIndex={-1}>Bạn muốn mua thế nào?</h2></div>
+              <p>Gói đang chọn <strong>{packages[pack].name} Essentials · {money(packages[pack].price)}</strong></p>
+            </div>
+            <div className="mode-grid">
+              <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => openCheckout("once")} />
+              <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => openCheckout("reminder")} />
+              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />
+            </div>
+          </div>
+        </section>
+
+  );
   return (
     <div className="site-shell">
       <div className="prototype-ribbon">
@@ -253,31 +282,37 @@ function App() {
         {screen.name === "catalog" && <nav className="desktop-nav" aria-label="Điều hướng chính">
           <a href="#how-it-works">Cách hoạt động</a>
           <a href="#packages">Các gói</a>
-          <a href="#experience">Trải nghiệm</a>
+          <a href="#experience" onClick={e => { e.preventDefault(); compare(); }}>Trải nghiệm</a>
         </nav>}
         {orders.length > 0 ? (
           <button className="button button-outline nav-cta" onClick={() => navigate({ name: "orders" })}>
             Đơn và lịch <ShoppingBag size={16} />
           </button>
         ) : screen.name === "catalog" && (
-          <a className="button button-dark nav-cta" href="#experience">Chọn cách mua <ArrowRight size={16} /></a>
+          <a className="button button-dark nav-cta" href="#experience" onClick={e => { e.preventDefault(); compare(); }}>Chọn cách mua <ArrowRight size={16} /></a>
         )}
       </header>
 
+      {screen.name === "compare" && <main className="motion-step">{methods}</main>}
       {screen.name === "checkout" && <Checkout mode={screen.mode} step={screen.step} draft={draft}
         onDraftChange={updateDraft} onStepChange={goToStep} onBack={goBackFromCheckout} onConfirm={confirmOrder} />}
       {screen.name === "orders" && (
         <OrderDetails orders={orders} selectedId={screen.id} saved={savedOrder}
           onSelect={(id) => navigate({ name: "orders", id }, true)}
-          onSave={saveOrder}
+          view={screen.view}
+          onView={(id, view) => {
+            void sound.play("step");
+            navigate({name: "orders", id, view});
+          }}
+          onSave={(entry) => { saveOrder(entry); void sound.play("select"); }}
           onRenew={(entry) => {
             if (!entry.checkout || orders.some(item => item.previousId === entry.previousId)) return;
             saveOrder(entry);
             void sound.play("success");
-            navigate({ name: "orders", id: entry.checkout.id }, true);
+            navigate({ name: "orders", id: entry.checkout.id, view: "dashboard" }, true);
           }}
           onSkip={(entry) => {
-            saveOrder({ ...entry, skipped: entry.skipped === "Có" ? "Không" : "Có" });
+            saveOrder(entry);
             void sound.play("select");
           }}
           onRepeat={purchaseAgain} onExit={() => openCatalog()} />
@@ -291,7 +326,7 @@ function App() {
             <p className="hero-intro">Áo thun, quần lót và tất cho mỗi ngày. Mua một lần, đặt lịch nhắc hoặc chủ động xem lại gói sau 3 hay 6 tháng.</p>
             <div className="hero-actions">
               <a className="button button-light" href="#packages">Xem các gói <ArrowRight size={18} /></a>
-              <a className="hero-link" href="#experience">Chọn cách mua <ArrowDown size={16} /></a>
+              <a className="hero-link" href="#experience" onClick={e => { e.preventDefault(); compare(); }}>Chọn cách mua <ArrowDown size={16} /></a>
             </div>
             <div className="hero-trust"><span><Check size={15} /> Tự xác nhận từng đơn</span><span><Check size={15} /> Linh hoạt bỏ qua kỳ</span></div>
           </div>
@@ -327,7 +362,7 @@ function App() {
           </div>
           <div className="package-grid">
             {(Object.entries(packages) as [PackageKey, typeof packages[PackageKey]][]).map(([key, item]) => (
-              <button key={key} data-reveal={`package-${key}`} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => { updateDraft({ pack: key }); focusPurchaseOptions("auto"); }} aria-pressed={pack === key}>
+              <button key={key} data-reveal={`package-${key}`} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => compare(key)} aria-pressed={pack === key}>
                 <div className="package-image-row">
                   {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>}
                   <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
@@ -341,23 +376,11 @@ function App() {
               </button>
             ))}
           </div>
+          <Comparison choose={compare} />
           <p className="package-footnote"><Info size={14} /> Giá combo đề xuất; mức tiết kiệm chưa bao gồm phí vận chuyển và khuyến mãi khác.</p>
         </section>
 
-        <section className="experience-section" id="experience">
-          <div className="section-wrap experience-wrap">
-            <div className="experience-heading">
-              <div><h2 id="catalog-heading" tabIndex={-1}>Bạn muốn mua thế nào?</h2></div>
-              <p>Gói đang chọn <strong>{packages[pack].name} Essentials · {money(packages[pack].price)}</strong></p>
-            </div>
-            <div className="mode-grid">
-              <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => openCheckout("once")} />
-              <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => openCheckout("reminder")} />
-              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />
-            </div>
-          </div>
-        </section>
-
+        {methods}
         <section className="research-section section-wrap">
           <div className="research-card">
             <div className="research-icon"><Info size={20} /></div>

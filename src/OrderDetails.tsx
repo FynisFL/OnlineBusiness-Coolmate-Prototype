@@ -1,12 +1,14 @@
-import { Subscription } from "./Subscription";
+import { Subscription, type PlanPage } from "./Subscription";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, Download } from "lucide-react";
 import { downloadSchedule, formatDate, modeLabels, money, packages, paymentLabels, scheduleDate } from "./checkoutModel";
 import type { ResearchResult } from "./researchResults";
 
 export function OrderDetails({
-  orders, selectedId, saved, onSelect, onSave, onRenew, onSkip, onRepeat, onExit,
+  view, onView, orders, selectedId, saved, onSelect, onSave, onRenew, onSkip, onRepeat, onExit,
 }: {
+  view?: PlanPage;
+  onView: (id: string, page: PlanPage) => void;
   orders: ResearchResult[];
   selectedId?: string;
   saved: boolean;
@@ -25,11 +27,46 @@ export function OrderDetails({
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "auto" });
-  }, [details?.id]);
+  }, [details?.id, view]);
   const date = details && formatDate(scheduleDate(details.createdAt, details.cycle, skipped));
   const next = orders.find(item => item.previousId === details?.id);
   const hasSchedule = details && details.mode !== "once";
   const isSubscription = details?.mode === "subscription";
+
+  if (view && entry && details && isSubscription) {
+    const chain = [entry];
+    const seen = new Set([details.id]);
+    while (chain[0].previousId) {
+      const parent = orders.find(o => o.checkout?.id === chain[0].previousId);
+      if (!parent?.checkout || seen.has(parent.checkout.id)) break;
+      seen.add(parent.checkout.id);
+      chain.unshift(parent);
+    }
+    const history = chain.flatMap(o => o.events ?? [{at: o.date, action: "Xác nhận " + o.package}]);
+    return <main id="checkout-top" className="checkout-page">
+      <div className="checkout-wrap" key={view}>
+        <button className="text-link flow-back" onClick={() => view === "dashboard" ? onSelect(details.id) : onView(details.id, "dashboard")}>
+          <ArrowLeft size={17}/>{view === "dashboard" ? "Đơn và lịch" : "Về gói của tôi"}
+        </button>
+        <div className="flow-title motion-step">
+          <p className="section-kicker">ESSENTIALS · CM-{details.id}</p>
+          <h1 tabIndex={-1} ref={title}>{next || entry.cancelled ? "Gói định kỳ của tôi" : {dashboard: "Gói định kỳ của tôi", renew: "Xác nhận gia hạn", preview: "Xem trước ngày gia hạn"}[view]}</h1>
+          {!saved && <p role="status">Chỉ lưu trong lượt mở này. Hãy tải CSV trước khi đóng trang.</p>}
+        </div>
+        <div className="checkout-grid motion-step">
+          {next?.checkout ? <section className="flow-panel"><h2>Đã gia hạn</h2>
+            <button className="text-link" onClick={() => onView(next.checkout!.id,"dashboard")}>Mở kỳ mới</button></section>
+            : <Subscription key={details.id} page={view} go={page => onView(details.id, page)} entry={entry} details={details} onSave={onSave} onRenew={onRenew} onSkip={onSkip} />}
+          <aside className="flow-panel flow-summary">
+            {entry.previousId && !entry.cancelled && !next && view === "dashboard" && <p className="plan-status done">Gia hạn thành công</p>}
+            <h2>Lịch sử gói</h2>
+            <ol className="plan-history">{history.map((event,i) => <li key={i}><time>{event.at}</time>{event.action}</li>)}</ol>
+            <button className="text-link" onClick={() => onSelect(details.id)}>Xem biên nhận</button>
+          </aside>
+        </div>
+      </div>
+    </main>;
+  }
 
   return (
     <main id="checkout-top" className="checkout-page">
@@ -48,14 +85,20 @@ export function OrderDetails({
                 </div></div>
                 <dl className="review-lines">
                   <div><dt>Gói đã chọn</dt><dd>{entry.package} Essentials · {money(packages[details.pack].price)}</dd></div>
+                  <div><dt>Màu đã chọn</dt><dd>{entry.color}</dd></div>
+                  <div><dt>Trạng thái thanh toán</dt><dd><span className="plan-status done">Đã xác nhận · Mô phỏng</span></dd></div>
                   <div><dt>Phương thức mô phỏng</dt><dd>{paymentLabels[details.payment]}</dd></div>
                   <div><dt>Thu tiền thật</dt><dd>0đ</dd></div>
                 </dl>
                 {!saved && <p className="flow-hint" role="status">Kết quả chỉ có trong lượt mở này. Hãy tải CSV trước khi đóng trang.</p>}
               </section>
-              {isSubscription && (next?.checkout
-                ? <section className="flow-panel"><h2>Đã gia hạn</h2><button className="text-link" onClick={() => onSelect(next.checkout!.id)}>Xem đơn kế tiếp · CM-{next.checkout.id}</button></section>
-                : <Subscription key={details.id} entry={entry} details={details} onSave={onSave} onRenew={onRenew} onSkip={onSkip} />)}
+              {isSubscription && <section className="flow-panel schedule-panel">
+                <h2>Gói định kỳ của tôi</h2>
+                <span className={`plan-status ${entry.cancelled ? "off" : next ? "done" : "wait"}`}>{entry.cancelled ? "Đã hủy gói " + (entry.plan ? packages[entry.plan.pack].name : entry.package) : next ? "Đã gia hạn" : "Chờ xác nhận kỳ tới"}</span>
+                <div className="order-actions">
+                  <button className="button button-dark" onClick={() => onView(next?.checkout?.id ?? details.id, "dashboard")}>{next ? "Xem kỳ kế tiếp" : entry.cancelled ? "Xem lịch sử gói" : "Quản lý gói"}<ArrowRight size={16}/></button>
+                </div>
+              </section>}
               {hasSchedule && !isSubscription && <section className="flow-panel schedule-panel">
                 <div className="receipt-title"><span className="receipt-icon"><CalendarDays size={22} /></span><div>
                   <h2>Lịch nhắc mua lại</h2><p>Chu kỳ đã chọn · {details.cycle} tháng</p>

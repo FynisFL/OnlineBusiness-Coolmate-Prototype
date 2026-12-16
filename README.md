@@ -43,3 +43,9 @@ This repository publishes the `main` branch from its root. The root `index.html`
 - The banner photo is from [Coolmate’s Cotton 220GSM product page](https://www.coolmate.me/product/ao-thun-100-cotton-220gsm). The combo thumbnails come from the team’s Session 5 report.
 
 Visual reference: [Coolmate](https://www.coolmate.me/), including the [Coolmate wordmark image](https://www.coolmate.me/images/logo.png) used to identify the brand studied. Plus Jakarta Sans is distributed under the SIL Open Font License.
+
+## Subscription demo
+
+Select a bundle in the comparison table, then choose a purchase method. The preferences step stores size and colour by product category. Basic omits T-shirts. In **Đơn và lịch**, open **Quản lý gói** to edit the next package, change preferences, skip or restore one cycle, simulate the review date, confirm renewal, or cancel. Confirming creates a linked receipt. Changes to the next period leave past receipts intact.
+
+The history and CSV cover saved choices and actions, including edits, skips, restores, cancellations and linked renewals. Older receipts may lack these events. A simulated date does not change the device clock or initiate payment. Calendar files already imported into other apps must be updated manually.
