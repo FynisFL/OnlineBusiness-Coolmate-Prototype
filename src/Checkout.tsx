@@ -10,10 +10,10 @@ import {
 import { createResultId, type ResearchResult } from "./researchResults";
 import { checkoutSteps, type CheckoutDraft, type Step } from "./checkoutDraft";
 
-const sizes = ["S", "M", "L", "XL", "2XL"];
-const shirtSizes = [...sizes, "3XL"];
-const sockSizes = ["35–38", "39–42", "43–46"];
-const colors = ["Trung tính", "Đen", "Trắng"];
+export const sizes = ["S", "M", "L", "XL", "2XL"];
+export const shirtSizes = [...sizes, "3XL"];
+export const sockSizes = ["35–38", "39–42", "43–46"];
+export const colors = ["Trung tính", "Đen", "Trắng"];
 
 const paymentOptions = [
   { value: "cod", icon: Truck, detail: "Mô phỏng trả tiền khi nhận gói." },
@@ -228,7 +228,7 @@ export function Checkout({ mode, step, draft, onDraftChange, onStepChange, onBac
   );
 }
 
-function SelectField({ label, value, values, onChange }: { label: string; value: string; values: string[]; onChange: (value: string) => void }) {
+export function SelectField({ label, value, values, onChange }: { label: string; value: string; values: string[]; onChange: (value: string) => void }) {
   return <label className="flow-field">{label}
     <select value={value} onChange={(event) => onChange(event.target.value)}>
       {values.map((option) => <option key={option}>{option}</option>)}

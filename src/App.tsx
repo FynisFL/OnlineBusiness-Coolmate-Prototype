@@ -269,6 +269,13 @@ function App() {
       {screen.name === "orders" && (
         <OrderDetails orders={orders} selectedId={screen.id} saved={savedOrder}
           onSelect={(id) => navigate({ name: "orders", id }, true)}
+          onSave={saveOrder}
+          onRenew={(entry) => {
+            if (!entry.checkout || orders.some(item => item.previousId === entry.previousId)) return;
+            saveOrder(entry);
+            void sound.play("success");
+            navigate({ name: "orders", id: entry.checkout.id }, true);
+          }}
           onSkip={(entry) => {
             saveOrder({ ...entry, skipped: entry.skipped === "Có" ? "Không" : "Có" });
             void sound.play("select");

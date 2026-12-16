@@ -1,6 +1,14 @@
-import { formatDate, hasCheckoutDetails, paymentLabels, scheduleDate, type CheckoutDetails } from "./checkoutModel";
+import { formatDate, hasCheckoutDetails, paymentLabels, scheduleDate, packages, type CheckoutDetails } from "./checkoutModel";
+
+export type Plan = Pick<CheckoutDetails, "pack" | "cycle"> & {
+  shirtSize: string; underwearSize: string; sockSize: string; color: string;
+};
 
 export type ResearchResult = {
+  plan?: Plan;
+  cancelled?: boolean;
+  previousId?: string;
+  periodStart?: number;
   participant: string;
   date: string;
   mode: string;
@@ -85,14 +93,21 @@ export function clearResearchResults(): boolean {
 
 export function createResultsCsv(results: ResearchResult[]): string {
   const csvCell = (value: string) => `"${value.replaceAll('"', '""')}"`;
-  const extraColumns = ["Mã đơn thử", "Phương thức mô phỏng", "Lịch tiếp theo"];
+  const extraColumns = ["Mã đơn thử", "Phương thức mô phỏng", "Lịch tiếp theo", "Trạng thái gói", "Gói kỳ tới", "Chu kỳ tới", "Đơn trước"];
+  const renewed = new Set(results.map(item => item.previousId));
   const rows = results.map((entry) => {
     const details = entry.checkout;
-    const schedule = details && details.mode !== "once"
-      ? `${formatDate(scheduleDate(details.createdAt, details.cycle, entry.skipped === "Có"))} ${details.time}`
+    const subscription = details?.mode === "subscription";
+    const status = !subscription ? "" : entry.cancelled ? "Đã hủy" : renewed.has(details.id) ? "Đã gia hạn" : "Chờ xác nhận";
+    const active = status === "Chờ xác nhận";
+    const cycle = entry.plan?.cycle ?? details?.cycle;
+    const schedule = details && cycle && (active || details.mode === "reminder")
+      ? `${formatDate(scheduleDate(entry.periodStart ?? details.createdAt, cycle, entry.skipped === "Có"))} ${details.time}`
       : "";
     const values = columns.map((key) => entry[key]);
-    return [...values, details ? `CM-${details.id}` : "", details ? paymentLabels[details.payment] : "", schedule];
+    return [...values, details ? `CM-${details.id}` : "", details ? paymentLabels[details.payment] : "", schedule, status,
+      active && details ? packages[entry.plan?.pack ?? details.pack].name : "",
+      active ? `${cycle} tháng` : "", entry.previousId ?? ""];
   });
   return "\uFEFF" + [[...header, ...extraColumns], ...rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
 }

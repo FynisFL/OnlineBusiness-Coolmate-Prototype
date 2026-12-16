@@ -1,15 +1,18 @@
+import { Subscription } from "./Subscription";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, Download, RotateCcw, SkipForward } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, CalendarDays, Check, Download } from "lucide-react";
 import { downloadSchedule, formatDate, modeLabels, money, packages, paymentLabels, scheduleDate } from "./checkoutModel";
 import type { ResearchResult } from "./researchResults";
 
 export function OrderDetails({
-  orders, selectedId, saved, onSelect, onSkip, onRepeat, onExit,
+  orders, selectedId, saved, onSelect, onSave, onRenew, onSkip, onRepeat, onExit,
 }: {
   orders: ResearchResult[];
   selectedId?: string;
   saved: boolean;
   onSelect: (id: string) => void;
+  onSave: (entry: ResearchResult) => void;
+  onRenew: (entry: ResearchResult) => void;
   onSkip: (entry: ResearchResult) => void;
   onRepeat: (entry: ResearchResult) => void;
   onExit: () => void;
@@ -22,9 +25,9 @@ export function OrderDetails({
   useEffect(() => {
     title.current?.focus({ preventScroll: true });
     document.getElementById("checkout-top")?.scrollIntoView({ block: "start", behavior: "auto" });
-  }, []);
+  }, [details?.id]);
   const date = details && formatDate(scheduleDate(details.createdAt, details.cycle, skipped));
-  const firstDate = details && formatDate(scheduleDate(details.createdAt, details.cycle));
+  const next = orders.find(item => item.previousId === details?.id);
   const hasSchedule = details && details.mode !== "once";
   const isSubscription = details?.mode === "subscription";
 
@@ -41,7 +44,7 @@ export function OrderDetails({
             <div className="order-stack">
               <section key={details.id} className="flow-panel receipt-panel motion-step">
                 <div className="receipt-title"><span className="receipt-icon"><Check size={23} /></span><div>
-                  <h2>Đã xác nhận đơn thử</h2><p>CM-{details.id} · {modeLabels[details.mode]}</p>
+                  <h2>{entry.previousId ? "Gia hạn thành công" : "Đã xác nhận đơn thử"}</h2><p>CM-{details.id} · {modeLabels[details.mode]}</p>
                 </div></div>
                 <dl className="review-lines">
                   <div><dt>Gói đã chọn</dt><dd>{entry.package} Essentials · {money(packages[details.pack].price)}</dd></div>
@@ -50,15 +53,17 @@ export function OrderDetails({
                 </dl>
                 {!saved && <p className="flow-hint" role="status">Kết quả chỉ có trong lượt mở này. Hãy tải CSV trước khi đóng trang.</p>}
               </section>
-              {hasSchedule && <section className="flow-panel schedule-panel">
+              {isSubscription && (next?.checkout
+                ? <section className="flow-panel"><h2>Đã gia hạn</h2><button className="text-link" onClick={() => onSelect(next.checkout!.id)}>Xem đơn kế tiếp · CM-{next.checkout.id}</button></section>
+                : <Subscription key={details.id} entry={entry} details={details} onSave={onSave} onRenew={onRenew} onSkip={onSkip} />)}
+              {hasSchedule && !isSubscription && <section className="flow-panel schedule-panel">
                 <div className="receipt-title"><span className="receipt-icon"><CalendarDays size={22} /></span><div>
-                  <h2>{isSubscription ? "Lịch xem lại gói" : "Lịch nhắc mua lại"}</h2><p>Chu kỳ đã chọn · {details.cycle} tháng</p>
+                  <h2>Lịch nhắc mua lại</h2><p>Chu kỳ đã chọn · {details.cycle} tháng</p>
                 </div></div>
                 <div className="flow-callout" aria-live="polite">
                   <Bell size={22} /><div><strong>{skipped ? "Lịch kế tiếp sau khi bỏ qua" : "Lịch tiếp theo"}</strong>
                     <p>{date} lúc {details.time}</p>
-                    <small>{skipped ? `Đã bỏ qua kỳ ${firstDate}. Đơn thử hiện tại vẫn được lưu.`
-                      : "Đến lịch này, bạn tự quyết định có đặt thêm hay không."}</small>
+                    <small>Đến lịch này, bạn tự quyết định có đặt thêm hay không.</small>
                   </div>
                 </div>
                 <div className="order-actions">
@@ -68,21 +73,18 @@ export function OrderDetails({
                   <button type="button" className="button button-outline" onClick={() => downloadSchedule(details, skipped)}>
                     <Download size={16} /> Tải lịch (.ics)
                   </button>
-                  {isSubscription && <button type="button" className="button button-outline" onClick={() => onSkip(entry)}>
-                    {skipped ? <RotateCcw size={16} /> : <SkipForward size={16} />} {skipped ? "Khôi phục kỳ đã bỏ qua" : "Bỏ qua kỳ tiếp theo"}
-                  </button>}
                 </div>
                 <div id="reminder-preview" hidden={!showPreview} className="reminder-preview motion-step">
                   <p>{date} · {details.time}</p>
-                  <strong>{isSubscription ? "Đến lúc xem lại gói Essentials" : "Bạn có muốn mua lại gói Essentials?"}</strong>
+                  <strong>Bạn có muốn mua lại gói Essentials?</strong>
                   <p>Xem lại gói {entry.package}, chỉnh kích cỡ hoặc bắt đầu một đơn thử mới khi bạn cần.</p>
                 </div>
                 <p className="flow-hint">Để nhận nhắc trên thiết bị, nhập tệp .ics vào ứng dụng lịch. Nếu đổi lịch ở đây, hãy tải lại tệp.</p>
               </section>}
               <div className="order-actions">
-                <button type="button" className="button button-dark" onClick={() => onRepeat(entry)}>
-                  {isSubscription ? "Thử đặt đơn kỳ kế tiếp" : "Thử mua lại gói này"} <ArrowRight size={17} />
-                </button>
+                {!isSubscription && <button type="button" className="button button-dark" onClick={() => onRepeat(entry)}>
+                  Thử mua lại gói này <ArrowRight size={17} />
+                </button>}
                 <button type="button" className="button button-outline" onClick={onExit}>Bắt đầu lượt thử mới</button>
               </div>
             </div>
