@@ -1,4 +1,4 @@
-import Everyday from "./Everyday";
+import PackDetails from "./PackDetails";
 import { Comparison } from "./Comparison";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -241,8 +241,8 @@ function App() {
         <section className="experience-section" id="experience">
           <div className="section-wrap experience-wrap">
             {screen.name === "compare" && <button className="text-link flow-back" onClick={() => { navigate(catalog); requestAnimationFrame(() => document.getElementById("packages")?.scrollIntoView()); }}>← Xem các gói</button>}
-            {screen.name === "compare" && pack === "everyday" ?
-              <Everyday draft={draft} update={updateDraft} cue={sound.play} /> :
+            {screen.name === "compare" ?
+              <PackDetails key={pack} draft={draft} update={updateDraft} cue={sound.play} /> :
             <div className="experience-heading">
               <div><h2 id="catalog-heading" tabIndex={-1}>Bạn muốn mua thế nào?</h2></div>
               <p>Gói đang chọn <strong>{packages[pack].name} Essentials · {money(packages[pack].price)}</strong></p>

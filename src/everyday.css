@@ -84,3 +84,26 @@
  .ed-bar {gap:7px}
  .ed-bar button {font-size:12px;gap:4px;padding-inline:4px}
 }
+.fit {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:11px}
+.ed .fit-open,.ed .fit-edit,.fit a {display:inline-flex;align-items:center;gap:7px;font-weight:800;color:var(--blue);font-size:13px;min-height:36px}
+.fit a {text-decoration:underline;margin-right:8px}
+.fit dialog {width:min(500px,94vw);max-height:90dvh;padding:0 22px 18px;border:0;border-radius:16px;color:var(--ink);font-size:14px;overscroll-behavior:contain}
+.fit dialog::backdrop {background:#0b1226a8}
+body:has(dialog[open]) {overflow:hidden}
+.fit header {display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:white;z-index:1;color:var(--blue);padding:9px 0;font-size:12px}
+.fit header button {width:40px;height:40px}
+.fit h3 {font-size:24px;letter-spacing:-.04em;margin:0 0 12px}
+.fit dialog p,.fit-row small {display:block;font-weight:500;font-size:13px;color:var(--muted);line-height:1.55;margin:9px 0 14px}
+.fit-inputs {display:flex;gap:10px;flex-wrap:wrap}
+.fit label {font-size:13px;font-weight:700}
+.fit-inputs label {flex:1 1 114px}
+.fit input,.fit select {width:100%;font:inherit;font-size:16px;color:var(--ink);background:white;border:1px solid #bcc5d8;border-radius:8px;padding:10px 6px;min-height:46px;margin-top:6px}
+.fit-row {display:grid;grid-template-columns:1fr 92px;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.fit-row small {margin:3px 0}
+.fit .button {width:100%}
+.fit button:disabled {background:#676b77;cursor:default}
+.fit summary {padding:16px 0 4px;cursor:pointer;font-weight:700}
+.fit table {width:100%;text-align:center;font-size:13px}
+.fit th,.fit td {padding:6px;background:#f5f7ff}
+.fit caption {font-weight:800;margin:12px 0}
+.ed-list {margin-top:6px}

@@ -5,7 +5,9 @@ import { packages, money } from "./checkoutModel";
 import { products } from "./Preferences";
 import "./everyday.css";
 
-const items = [
+import SizeGuide from "./SizeGuide";
+
+const catalog = [
   { image: "./images/cotton-tee.jpg", name: "1 áo thun", sku: "TSZ959", price: 189000,
     fabric: "100% cotton Úc · 220 GSM", benefit: "Dáng Regular Fit dễ phối cùng quần jeans hoặc quần short." },
   { image: "./images/underwear.jpg", name: "3 quần lót Cotton Compact", sku: "TRA289", price: 259000,
@@ -13,19 +15,24 @@ const items = [
   { image: "./images/socks.jpg", name: "3 đôi tất Active", sku: "SKZ595", price: 129000,
     fabric: "Cotton", benefit: "Chọn theo cỡ giày và luân phiên ba đôi trong tuần." }
 ];
-const pack = packages.everyday;
+
 const questions = [
-  ["Chưa chắc size của mình?", "Chọn riêng size áo, quần lót và tất. Bạn có thể sửa lại ở bước tùy chọn trước khi xác nhận."],
+  ["Chưa chắc size của mình?", "Bấm “Tìm size của bạn” để xem gợi ý cho từng món. Bạn có thể sửa lại ở bước tùy chọn trước khi xác nhận."],
   ["Khi nào nên chọn gói định kỳ?", "Nếu thường mua lại cùng một gói, bạn có thể lưu lựa chọn và xem lại sau 3 hoặc 6 tháng. Đến kỳ, bạn có thể đổi gói, bỏ qua hoặc tự xác nhận. Nếu chỉ cần lời nhắc, hãy chọn Nhắc mua lại."],
   ["Có tự trừ tiền hoặc giao hàng thật không?", "Không. Đây là bản thử nghiệm. Mọi đơn đều do bạn xác nhận, không thu tiền hay giao hàng thật. Phí giao mô phỏng là 0đ."],
   ["Nếu mặc không vừa thì sao?", "Chính sách đổi trả riêng cho gói chưa chốt. Hãy kiểm tra lại từng size trước khi xác nhận."]
 ];
 
-export default function Everyday({draft, update, cue}: {
+export default function PackDetails({draft, update, cue}: {
   draft: CheckoutDraft;
   update: (changes: Partial<CheckoutDraft>) => void;
   cue: (kind: "select" | "step") => void;
 }) {
+  const pack = packages[draft.pack];
+  const offset = pack.shirtCount ? 0 : 1;
+  const options = products.slice(offset);
+  const items = catalog.slice(offset).map(v => v === catalog[0]
+    ? {...v, name: pack.shirtCount + " áo thun", price: v.price * pack.shirtCount} : v);
   const [index, setIndex] = useState(0);
   const item = items[index];
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,7 +48,7 @@ export default function Everyday({draft, update, cue}: {
         <div className="ed-gallery">
           <button className="ed-photo" aria-label={"Phóng to " + item.name} onClick={() => {cue("select"); dialog.current?.showModal();}}>
             <img key={index} src={item.image} alt={item.name}/>
-            <span>0{index+1} / 03</span><ZoomIn size={20}/>
+            <span>0{index+1} / 0{items.length}</span><ZoomIn size={20}/>
           </button>
           <div className="ed-thumbs">
             {items.map((v,i) => <button key={v.sku} aria-label={"Xem " + v.name} aria-pressed={index===i}
@@ -54,13 +61,16 @@ export default function Everyday({draft, update, cue}: {
           </dialog>
         </div>
         <div className="ed-buy">
-          <div className="ed-label">EVERYDAY ESSENTIALS</div>
-          <h2 id="catalog-heading" tabIndex={-1}>7 món thiết yếu, một lần chọn.</h2>
-          <p>Chọn size riêng cho áo, quần lót và tất. Không cần tìm từng món.</p>
+          <div className="ed-label">{pack.name.toUpperCase()} ESSENTIALS · {pack.descriptor}</div>
+          <h2 id="catalog-heading" tabIndex={-1}>{6+pack.shirtCount} món thiết yếu, một lần chọn.</h2>
+          <p>{pack.shirtCount === 0 ? "Ba quần lót và ba đôi tất để thay luân phiên. Chọn riêng từng size." :
+            pack.shirtCount === 2 ? "Hai áo thun cùng size, ba quần lót và ba đôi tất. Giá hai áo đã tính theo cặp." :
+            "Chọn size riêng cho áo, quần lót và tất. Không cần tìm từng món."}</p>
           <div className="ed-price"><strong>{money(pack.price)}</strong><del>{money(pack.separate)}</del><b>Tiết kiệm {money(pack.separate-pack.price)}</b></div>
+          <SizeGuide draft={draft} update={update} cue={cue}/>
           <div className="ed-list">
             {items.map((v,i)=>{
-              const [label,key,,sizes] = products[i];
+              const [label,key,,sizes] = options[i];
               return <div key={v.sku}>
                 <button aria-pressed={i===index} onClick={()=>{setIndex(i);cue("select");document.querySelector(".ed-gallery")?.scrollIntoView({block:"nearest"});}}>
                   {v.name}<small>{v.sku} · {v.fabric}</small>
@@ -72,7 +82,7 @@ export default function Everyday({draft, update, cue}: {
               </div>;
             })}
           </div>
-          <div className="ed-note">Giá lẻ tham chiếu ngày 01/12/2026 · <a href="https://www.coolmate.me/huong-dan-chon-size-do-nam" target="_blank" rel="noreferrer">Hướng dẫn chọn size</a></div>
+          <div className="ed-note">Giá lẻ tham chiếu ngày 01/12/2026 · Giá lẻ tính theo số lượng trong gói.</div>
           <p className="ed-trust">Phí giao mô phỏng 0đ · Chính sách đổi trả gói chưa chốt.</p>
         </div>
       </div>
@@ -81,7 +91,7 @@ export default function Everyday({draft, update, cue}: {
     <div className="ed-faq">
       {questions.map(([q,a],i)=><details key={q}><summary onClick={()=>cue("select")}>{q}</summary><p>{a}</p>
         {i===0 && <table><thead><tr><th>Sản phẩm</th><th>Size có thể chọn</th></tr></thead><tbody>
-          {products.map(([name,key,,sizes])=><tr key={key}><td>{name}</td><td>{sizes.join(" · ")}</td></tr>)}
+          {options.map(([name,key,,sizes])=><tr key={key}><td>{name}</td><td>{sizes.join(" · ")}</td></tr>)}
         </tbody></table>}
       </details>)}
     </div>
