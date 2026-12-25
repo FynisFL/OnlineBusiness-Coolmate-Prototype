@@ -1,3 +1,4 @@
+import Everyday from "./Everyday";
 import { Comparison } from "./Comparison";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -240,11 +241,13 @@ function App() {
         <section className="experience-section" id="experience">
           <div className="section-wrap experience-wrap">
             {screen.name === "compare" && <button className="text-link flow-back" onClick={() => { navigate(catalog); requestAnimationFrame(() => document.getElementById("packages")?.scrollIntoView()); }}>← Xem các gói</button>}
+            {screen.name === "compare" && pack === "everyday" ?
+              <Everyday draft={draft} update={updateDraft} cue={sound.play} /> :
             <div className="experience-heading">
               <div><h2 id="catalog-heading" tabIndex={-1}>Bạn muốn mua thế nào?</h2></div>
               <p>Gói đang chọn <strong>{packages[pack].name} Essentials · {money(packages[pack].price)}</strong></p>
-            </div>
-            <div className="mode-grid">
+            </div>}
+            <div className="mode-grid" id="purchase-modes" tabIndex={-1}>
               <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => openCheckout("once")} />
               <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => openCheckout("reminder")} />
               <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />

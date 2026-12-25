@@ -3,10 +3,10 @@ import { packages } from "./checkoutModel";
 
 const sizes = ["S", "M", "L", "XL", "2XL"];
 const colors = ["Trung tính", "Đen", "Trắng"];
-const products = [
-  ["Áo thun", "shirtSize", "shirtColor", [...sizes, "3XL"]],
-  ["Đồ lót", "underwearSize", "underwearColor", sizes],
-  ["Tất", "sockSize", "sockColor", ["35–38", "39–42", "43–46"]],
+export const products = [
+  ["Áo thun", "shirtSize", "shirtColor", [...sizes, "3XL", "4XL"]],
+  ["Đồ lót", "underwearSize", "underwearColor", [...sizes.slice(1), "3XL"]],
+  ["Tất", "sockSize", "sockColor", ["39–42", "43–46"]],
 ] as const;
 
 export function colorSummary(plan: Plan) {
