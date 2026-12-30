@@ -33,6 +33,14 @@ import { useSoundEffects } from "./useSoundEffects";
 import { checkoutSteps, newDraft, type CheckoutDraft, type Step } from "./checkoutDraft";
 import { downloadFile, modeLabels, money, packages, type Mode, type PackageKey } from "./checkoutModel";
 
+import pages from "./pages.json";
+
+function routePack() {
+  return (Object.keys(packages) as PackageKey[]).find(key => location.pathname.endsWith("/" + key + ".html"));
+}
+const initialPack = routePack();
+const initialScreen: Screen = initialPack ? { name: "compare" } : { name: "catalog" };
+
 type Screen =
   | { name: "catalog" }
   | { name: "checkout"; mode: Mode; step: Step; flow: string }
@@ -44,11 +52,11 @@ type NavigationState = { essentials?: { screen: Screen; previous?: Screen } };
 const catalog: Screen = { name: "catalog" };
 
 function App() {
-  const [screen, setScreen] = useState<Screen>(catalog);
-  const [draft, setDraft] = useState(newDraft);
+  const [screen, setScreen] = useState<Screen>(initialScreen);
+  const [draft, setDraft] = useState(() => newDraft(initialPack));
   const [initialFlow] = useState(createResultId);
   const flow = useRef(initialFlow);
-  const activeScreen = useRef<Screen>(catalog);
+  const activeScreen = useRef<Screen>(initialScreen);
   const completedFlows = useRef(new Map<string, string>());
   const revealedCards = useRef(new Set<string>());
   const clearDialog = useRef<HTMLDialogElement>(null);
@@ -73,13 +81,18 @@ function App() {
   useEffect(() => {
     const restoration = window.history.scrollRestoration;
     window.history.scrollRestoration = "manual";
-    window.history.replaceState({ essentials: { screen: catalog } }, "");
+    window.history.replaceState({ essentials: { screen: initialScreen } }, "");
     function restoreScreen(event: PopStateEvent) {
       let next = (event.state as NavigationState | null)?.essentials?.screen ?? catalog;
       if (next.name === "checkout") {
         const order = completedFlows.current.get(next.flow);
         if (order) next = { name: "orders", id: order };
         else if (next.flow !== flow.current) next = catalog;
+      }
+      const key = routePack();
+      if (key && (next.name === "catalog" || next.name === "compare")) {
+        next = { name: "compare" };
+        setDraft(current => ({ ...current, pack: key }));
       }
       const cameFromCheckout = activeScreen.current.name === "checkout";
       activeScreen.current = next;
@@ -138,11 +151,29 @@ function App() {
     }
   }
 
-  function navigate(next: Screen, replace = false) {
+  useEffect(() => {
+    const isPublic = screen.name === "catalog" || screen.name === "compare";
+    const page = pages[screen.name === "compare" ? pack : "home"];
+    document.title = page.title;
+    document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = page.description;
+    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href =
+      "https://fynisfl.github.io/OnlineBusiness-Coolmate-Prototype/dist/" + (screen.name === "compare" ? pack + ".html" : "");
+    const robots = document.querySelector('meta[name="robots"]');
+    if (isPublic) robots?.remove();
+    else if (!robots) {
+      const tag = document.createElement("meta");
+      tag.name = "robots";
+      tag.content = "noindex";
+      document.head.append(tag);
+    }
+  }, [screen, pack]);
+
+  function navigate(next: Screen, replace = false, key = pack) {
+    const url = next.name === "compare" ? "./" + key + ".html" : "./";
     const previous = (window.history.state as NavigationState | null)?.essentials?.previous;
     const state: NavigationState = { essentials: { screen: next, previous: replace ? previous : screen } };
-    if (replace) window.history.replaceState(state, "");
-    else window.history.pushState(state, "");
+    if (replace) window.history.replaceState(state, "", url);
+    else window.history.pushState(state, "", url);
     activeScreen.current = next;
     setScreen(next);
   }
@@ -180,7 +211,7 @@ function App() {
   function compare(pack?: PackageKey) {
     if (pack) updateDraft({pack});
     else void sound.play("step");
-    navigate({ name: "compare" });
+    navigate({ name: "compare" }, false, pack);
   }
 
   useEffect(() => {
@@ -240,7 +271,7 @@ function App() {
   const methods = (
         <section className="experience-section" id="experience">
           <div className="section-wrap experience-wrap">
-            {screen.name === "compare" && <button className="text-link flow-back" onClick={() => { navigate(catalog); requestAnimationFrame(() => document.getElementById("packages")?.scrollIntoView()); }}>← Xem các gói</button>}
+            {screen.name === "compare" && <a className="text-link flow-back" href="./#packages" onClick={e => { e.preventDefault(); navigate(catalog); requestAnimationFrame(() => document.getElementById("packages")?.scrollIntoView()); }}>← Xem các gói</a>}
             {screen.name === "compare" ?
               <PackDetails key={pack} draft={draft} update={updateDraft} cue={sound.play} /> :
             <div className="experience-heading">
@@ -250,7 +281,7 @@ function App() {
             <div className="mode-grid" id="purchase-modes" tabIndex={-1}>
               <ModeCard icon={<ShoppingBag size={20} />} mode="once" description="Mua gói này một lần. Khi cần thêm, bạn tự đặt đơn mới." action="Mua một lần" onClick={() => openCheckout("once")} />
               <ModeCard icon={<Bell size={20} />} mode="reminder" description="Mua gói hôm nay và lên lịch nhắc mua lại sau 3 hoặc 6 tháng." action="Mua và đặt lịch nhắc" onClick={() => openCheckout("reminder")} />
-              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Lưu gói và xem lại theo chu kỳ. Bạn quyết định mua hoặc bỏ qua từng kỳ." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />
+              <ModeCard icon={<RotateCcw size={20} />} mode="subscription" description="Thử đăng ký mua đồ lót nam định kỳ cùng các món trong gói. Sau 3 hoặc 6 tháng, bạn có thể xác nhận hoặc bỏ qua." action="Thiết lập gói định kỳ" onClick={() => openCheckout("subscription")} />
             </div>
           </div>
         </section>
@@ -274,7 +305,7 @@ function App() {
       </div>
 
       <header className="topbar">
-        <a className="brand" href="#top" aria-label="Coolmate Essentials" onClick={(event) => {
+        <a className="brand" href={screen.name === "catalog" ? "#top" : "./"} aria-label="Coolmate Essentials" onClick={(event) => {
           if (screen.name === "catalog") return;
           event.preventDefault();
           navigate(catalog);
@@ -324,7 +355,7 @@ function App() {
       {screen.name === "catalog" && <main id="top">
         <section className="hero section-wrap" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <p className="hero-label">ESSENTIALS SUBSCRIPTION 2.0</p>
+            <p className="hero-label">ESSENTIALS 3.0 · SUBSCRIPTION 2.0</p>
             <h1 id="hero-title">Đồ thiết yếu.<br /><span>Theo nhịp của bạn.</span></h1>
             <p className="hero-intro">Áo thun, quần lót và tất cho mỗi ngày. Mua một lần, đặt lịch nhắc hoặc chủ động xem lại gói sau 3 hay 6 tháng.</p>
             <div className="hero-actions">
@@ -365,7 +396,7 @@ function App() {
           </div>
           <div className="package-grid">
             {(Object.entries(packages) as [PackageKey, typeof packages[PackageKey]][]).map(([key, item]) => (
-              <button key={key} data-reveal={`package-${key}`} className={`package-card ${pack === key ? "selected" : ""}`} onClick={() => compare(key)} aria-pressed={pack === key}>
+              <a href={`./${key}.html`} key={key} data-reveal={`package-${key}`} className={`package-card ${pack === key ? "selected" : ""}`} onClick={e => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); compare(key); } }}>
                 <div className="package-image-row">
                   {item.shirtCount > 0 && <div className="mini-product"><img src="./images/cotton-tee.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>}
                   <div className="mini-product"><img src="./images/underwear.jpg" alt="" loading="lazy" decoding="async" width="450" height="432" /></div>
@@ -376,7 +407,7 @@ function App() {
                 <div className="package-includes">3 quần lót · 3 đôi tất{item.shirtCount > 0 && ` · ${item.shirtCount} áo thun`}</div>
                 <div className="package-price"><strong>{money(item.price)}</strong><del>{money(item.separate)}</del></div>
                 <div className="package-saving">Tiết kiệm {money(item.separate - item.price)} so với giá lẻ tham chiếu</div>
-              </button>
+              </a>
             ))}
           </div>
           <Comparison choose={compare} />

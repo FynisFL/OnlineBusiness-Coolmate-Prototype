@@ -1,0 +1,22 @@
+{
+  "home": {
+    "h": "Đồ thiết yếu. Theo nhịp của bạn.",
+    "title": "Coolmate Essentials 3.0 | Prototype sinh viên",
+    "description": "So sánh ba combo đồ cơ bản nam Basic, Everyday và Plus. Thử mua một lần, đặt lịch nhắc hoặc đăng ký định kỳ trong mô phỏng của sinh viên."
+  },
+  "basic": {
+    "h": "Basic Essentials – Combo 6 món đồ thiết yếu nam",
+    "title": "Basic Essentials – 3 quần lót nam và 3 đôi tất | Coolmate (prototype)",
+    "description": "Gói gồm 3 quần lót và 3 đôi tất với giá đề xuất 369.000đ. Bạn có thể mua một lần, đặt lịch nhắc hoặc trải nghiệm đăng ký định kỳ trên prototype."
+  },
+  "everyday": {
+    "h": "Everyday Essentials – Combo 7 món đồ thiết yếu nam",
+    "title": "Combo quần lót nam, áo thun và tất | Coolmate Everyday Essentials",
+    "description": "Gói gồm 1 áo thun, 3 quần lót và 3 đôi tất với giá đề xuất 549.000đ. Trên prototype, bạn có thể thử mua một lần, đặt lịch nhắc mua lại hoặc đăng ký định kỳ."
+  },
+  "plus": {
+    "h": "Plus Essentials – Combo 8 món đồ thiết yếu nam",
+    "title": "Plus Essentials – 2 áo thun, 3 quần lót nam và 3 đôi tất | Coolmate (prototype)",
+    "description": "Gói gồm 2 áo thun, 3 quần lót và 3 đôi tất với giá đề xuất 719.000đ. Bạn có thể mua một lần, đặt lịch nhắc hoặc trải nghiệm đăng ký định kỳ trên prototype."
+  }
+}

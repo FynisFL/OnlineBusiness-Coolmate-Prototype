@@ -45,7 +45,7 @@ export default function SizeGuide({draft,update,cue}:{
     <span role="status">{saved?"Đã áp dụng · Có thể chỉnh bên dưới":(withShirt?"Áo và quần":"Quần lót")+" theo số đo · Tất theo cỡ giày"}</span>
     <dialog ref={ref} aria-labelledby="fit-title" onClose={()=>{setPrevious([]);ref.current?.querySelectorAll("input").forEach(el=>el.value="");setResult(null);setChoice({})}}>
       <header><b>{packages[draft.pack].name} Essentials</b><button type="button" aria-label="Đóng hướng dẫn" onClick={()=>ref.current?.close()}><X/></button></header>
-      <h3 id="fit-title">{result?"02 / Kiểm tra size":"01 / Tìm size của bạn"}</h3>
+      <h2 id="fit-title">{result?"02 / Kiểm tra size":"01 / Tìm size của bạn"}</h2>
       {!result ? <form key="measure" autoComplete="off" onSubmit={e=>{
         e.preventDefault();
         const data=new FormData(e.currentTarget);

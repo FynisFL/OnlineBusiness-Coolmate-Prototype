@@ -1,3 +1,4 @@
+import pages from "./pages.json";
 import { useRef, useState } from "react";
 import { ArrowDown, ZoomIn, X } from "lucide-react";
 import type { CheckoutDraft } from "./checkoutDraft";
@@ -8,16 +9,17 @@ import "./everyday.css";
 import SizeGuide from "./SizeGuide";
 
 const catalog = [
-  { image: "./images/cotton-tee.jpg", name: "1 áo thun", sku: "TSZ959", price: 189000,
+  { image: "./images/cotton-tee.jpg", alt: "Mẫu mặc áo thun trắng Coolmate Regular Fit", name: "1 áo thun", sku: "TSZ959", price: 189000,
     fabric: "100% cotton Úc · 220 GSM", benefit: "Dáng Regular Fit dễ phối cùng quần jeans hoặc quần short." },
-  { image: "./images/underwear.jpg", name: "3 quần lót Cotton Compact", sku: "TRA289", price: 259000,
+  { image: "./images/underwear.jpg", alt: "Mẫu mặc quần lót Coolmate Cotton Compact màu xanh đậm", name: "3 quần lót Cotton Compact", sku: "TRA289", price: 259000,
     fabric: "95% cotton · 5% spandex", benefit: "Spandex giúp vải co giãn khi bạn ngồi hoặc di chuyển." },
-  { image: "./images/socks.jpg", name: "3 đôi tất Active", sku: "SKZ595", price: 129000,
+  { image: "./images/socks.jpg", alt: "Tất Coolmate Active cổ ngắn", name: "3 đôi tất Active", sku: "SKZ595", price: 129000,
     fabric: "Cotton", benefit: "Chọn theo cỡ giày và luân phiên ba đôi trong tuần." }
 ];
 
 const questions = [
   ["Chưa chắc size của mình?", "Bấm “Tìm size của bạn” để xem gợi ý cho từng món. Bạn có thể sửa lại ở bước tùy chọn trước khi xác nhận."],
+  ["Bao lâu nên thay quần lót nam?", "Bạn có thể kiểm tra xem vải có bị sờn, lưng quần có bị giãn hay quần còn vừa không. Mốc 3 hoặc 6 tháng trên prototype chỉ là lịch nhắc bạn tự chọn. Bạn quyết định khi nào cần mua mới."],
   ["Khi nào nên chọn gói định kỳ?", "Nếu thường mua lại cùng một gói, bạn có thể lưu lựa chọn và xem lại sau 3 hoặc 6 tháng. Đến kỳ, bạn có thể đổi gói, bỏ qua hoặc tự xác nhận. Nếu chỉ cần lời nhắc, hãy chọn Nhắc mua lại."],
   ["Có tự trừ tiền hoặc giao hàng thật không?", "Không. Đây là bản thử nghiệm. Mọi đơn đều do bạn xác nhận, không thu tiền hay giao hàng thật. Phí giao mô phỏng là 0đ."],
   ["Nếu mặc không vừa thì sao?", "Chính sách đổi trả riêng cho gói chưa chốt. Hãy kiểm tra lại từng size trước khi xác nhận."]
@@ -46,8 +48,8 @@ export default function PackDetails({draft, update, cue}: {
     <div className="ed">
       <div className="ed-grid">
         <div className="ed-gallery">
-          <button className="ed-photo" aria-label={"Phóng to " + item.name} onClick={() => {cue("select"); dialog.current?.showModal();}}>
-            <img key={index} src={item.image} alt={item.name}/>
+          <button className="ed-photo" aria-label={"Phóng to ảnh " + item.alt} onClick={() => {cue("select"); dialog.current?.showModal();}}>
+            <img key={index} src={item.image} alt={item.alt + " " + item.sku + " – " + item.fabric}/>
             <span>0{index+1} / 0{items.length}</span><ZoomIn size={20}/>
           </button>
           <div className="ed-thumbs">
@@ -57,15 +59,13 @@ export default function PackDetails({draft, update, cue}: {
           <div className="ed-caption" aria-live="polite"><strong>{item.fabric}</strong> · {item.sku}<br/>{item.benefit}</div>
           <dialog ref={dialog} className="ed-dialog" aria-label={item.name} onClick={e=>{if(e.target===dialog.current) dialog.current.close();}}>
             <button aria-label="Đóng ảnh" onClick={()=>dialog.current?.close()}><X/></button>
-            <img src={item.image} alt={item.name}/><p>{item.fabric} · {item.sku}</p>
+            <img src={item.image} alt={item.alt + " " + item.sku + " – " + item.fabric}/><p>{item.fabric} · {item.sku}</p>
           </dialog>
         </div>
         <div className="ed-buy">
-          <div className="ed-label">{pack.name.toUpperCase()} ESSENTIALS · {pack.descriptor}</div>
-          <h2 id="catalog-heading" tabIndex={-1}>{6+pack.shirtCount} món thiết yếu, một lần chọn.</h2>
-          <p>{pack.shirtCount === 0 ? "Ba quần lót và ba đôi tất để thay luân phiên. Chọn riêng từng size." :
-            pack.shirtCount === 2 ? "Hai áo thun cùng size, ba quần lót và ba đôi tất. Giá hai áo đã tính theo cặp." :
-            "Chọn size riêng cho áo, quần lót và tất. Không cần tìm từng món."}</p>
+          <div className="ed-label">PROTOTYPE SINH VIÊN · ESSENTIALS 3.0</div>
+          <h1 id="catalog-heading" tabIndex={-1}>{pages[draft.pack].h}</h1>
+          <p>{pages[draft.pack].description}</p>
           <div className="ed-price"><strong>{money(pack.price)}</strong><del>{money(pack.separate)}</del><b>Tiết kiệm {money(pack.separate-pack.price)}</b></div>
           <SizeGuide draft={draft} update={update} cue={cue}/>
           <div className="ed-list">
